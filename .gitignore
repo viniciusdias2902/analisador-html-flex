@@ -1,0 +1,7 @@
+# Artefatos de compilação
+/build/
+/analisador
+/analisador-html.zip
+
+# Metadados do Windows/WSL
+*:Zone.Identifier
