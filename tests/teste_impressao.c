@@ -1,0 +1,84 @@
+/* Testes da impressão da estrutura do documento. */
+#include <stdlib.h>
+
+#include "impressao.h"
+#include "tag.h"
+#include "teste.h"
+
+static char *conteudo_capturado = NULL;
+static size_t tamanho_capturado = 0;
+
+static FILE *iniciar_captura(void)
+{
+    return open_memstream(&conteudo_capturado, &tamanho_capturado);
+}
+
+/* Fecha a captura e compara o que foi impresso com o esperado. */
+#define VERIFICAR_CAPTURA(esperado, saida)                                    \
+    do {                                                                      \
+        fclose(saida);                                                        \
+        VERIFICAR_TEXTO(esperado, conteudo_capturado);                        \
+        free(conteudo_capturado);                                             \
+    } while (0)
+
+static void imprime_abertura_sem_atributos(void)
+{
+    FILE *saida = iniciar_captura();
+    Tag *tag = tag_criar("p");
+
+    impressao_abertura(saida, 0, tag);
+    VERIFICAR_CAPTURA("<p>\n", saida);
+    tag_destruir(tag);
+}
+
+static void recua_dois_espacos_por_nivel(void)
+{
+    FILE *saida = iniciar_captura();
+    Tag *tag = tag_criar("p");
+
+    impressao_abertura(saida, 3, tag);
+    VERIFICAR_CAPTURA("      <p>\n", saida);
+    tag_destruir(tag);
+}
+
+static void imprime_atributos_com_e_sem_valor(void)
+{
+    FILE *saida = iniciar_captura();
+    Tag *tag = tag_criar("input");
+
+    tag_adicionar_atributo(tag, "type", "text");
+    tag_adicionar_atributo(tag, "disabled", NULL);
+    tag_adicionar_atributo(tag, "value", "");
+    impressao_abertura(saida, 0, tag);
+    VERIFICAR_CAPTURA("<input type=\"text\" disabled value=\"\">\n", saida);
+    tag_destruir(tag);
+}
+
+static void usa_aspas_simples_quando_o_valor_tem_aspas_duplas(void)
+{
+    FILE *saida = iniciar_captura();
+    Tag *tag = tag_criar("a");
+
+    tag_adicionar_atributo(tag, "title", "diga \"oi\"");
+    impressao_abertura(saida, 0, tag);
+    VERIFICAR_CAPTURA("<a title='diga \"oi\"'>\n", saida);
+    tag_destruir(tag);
+}
+
+static void imprime_fechamento_recuado(void)
+{
+    FILE *saida = iniciar_captura();
+
+    impressao_fechamento(saida, 1, "body");
+    VERIFICAR_CAPTURA("  </body>\n", saida);
+}
+
+int main(void)
+{
+    EXECUTAR(imprime_abertura_sem_atributos);
+    EXECUTAR(recua_dois_espacos_por_nivel);
+    EXECUTAR(imprime_atributos_com_e_sem_valor);
+    EXECUTAR(usa_aspas_simples_quando_o_valor_tem_aspas_duplas);
+    EXECUTAR(imprime_fechamento_recuado);
+    return RESUMO();
+}
