@@ -71,6 +71,63 @@ static void reconhece_tag_com_barra_final(void)
     free(saida);
 }
 
+static void exibe_o_texto_dentro_das_tags(void)
+{
+    char *saida = analisar("<p>Olá, mundo!</p>");
+
+    VERIFICAR_TEXTO("<p>\nOlá, mundo!\n</p>\n", saida);
+    free(saida);
+}
+
+static void ignora_espacos_entre_tags(void)
+{
+    char *saida = analisar("<ul>\n    <li>um</li>\n</ul>\n");
+
+    VERIFICAR_TEXTO("<ul>\n<li>\num\n</li>\n</ul>\n", saida);
+    free(saida);
+}
+
+static void normaliza_os_espacos_do_texto(void)
+{
+    char *saida = analisar("<p>\n    Um texto\n    em   duas linhas\n</p>");
+
+    VERIFICAR_TEXTO("<p>\nUm texto em duas linhas\n</p>\n", saida);
+    free(saida);
+}
+
+static void trata_sinal_de_menor_solto_como_texto(void)
+{
+    char *saida = analisar("<p>a < b e 1<2</p><");
+
+    VERIFICAR_TEXTO("<p>\na < b e 1<2\n</p>\n<\n", saida);
+    free(saida);
+}
+
+static void ignora_comentarios(void)
+{
+    char *saida = analisar("<!-- <b>oculto</b> -->\n"
+                           "<p>a<!-- x - y -- z\n outra linha -->b</p>");
+
+    VERIFICAR_TEXTO("<p>\na\nb\n</p>\n", saida);
+    free(saida);
+}
+
+static void exibe_a_declaracao_doctype(void)
+{
+    char *saida = analisar("<!DOCTYPE html>\n<html></html>");
+
+    VERIFICAR_TEXTO("<!DOCTYPE html>\n<html>\n</html>\n", saida);
+    free(saida);
+}
+
+static void aceita_doctype_em_minusculas_e_com_espacos(void)
+{
+    char *saida = analisar("<!doctype\n   HTML >");
+
+    VERIFICAR_TEXTO("<!doctype HTML >\n", saida);
+    free(saida);
+}
+
 int main(void)
 {
     EXECUTAR(reconhece_todas_as_tags);
@@ -79,5 +136,12 @@ int main(void)
     EXECUTAR(aceita_sinal_de_maior_dentro_do_valor);
     EXECUTAR(reconhece_tag_espalhada_em_varias_linhas);
     EXECUTAR(reconhece_tag_com_barra_final);
+    EXECUTAR(exibe_o_texto_dentro_das_tags);
+    EXECUTAR(ignora_espacos_entre_tags);
+    EXECUTAR(normaliza_os_espacos_do_texto);
+    EXECUTAR(trata_sinal_de_menor_solto_como_texto);
+    EXECUTAR(ignora_comentarios);
+    EXECUTAR(exibe_a_declaracao_doctype);
+    EXECUTAR(aceita_doctype_em_minusculas_e_com_espacos);
     return RESUMO();
 }

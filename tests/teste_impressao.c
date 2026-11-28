@@ -73,6 +73,22 @@ static void imprime_fechamento_recuado(void)
     VERIFICAR_CAPTURA("  </body>\n", saida);
 }
 
+static void imprime_texto_recuado(void)
+{
+    FILE *saida = iniciar_captura();
+
+    impressao_texto(saida, 2, "Olá, mundo!");
+    VERIFICAR_CAPTURA("    Olá, mundo!\n", saida);
+}
+
+static void imprime_declaracao_na_raiz(void)
+{
+    FILE *saida = iniciar_captura();
+
+    impressao_declaracao(saida, "<!DOCTYPE html>");
+    VERIFICAR_CAPTURA("<!DOCTYPE html>\n", saida);
+}
+
 int main(void)
 {
     EXECUTAR(imprime_abertura_sem_atributos);
@@ -80,5 +96,7 @@ int main(void)
     EXECUTAR(imprime_atributos_com_e_sem_valor);
     EXECUTAR(usa_aspas_simples_quando_o_valor_tem_aspas_duplas);
     EXECUTAR(imprime_fechamento_recuado);
+    EXECUTAR(imprime_texto_recuado);
+    EXECUTAR(imprime_declaracao_na_raiz);
     return RESUMO();
 }
