@@ -36,3 +36,14 @@ void impressao_fechamento(FILE *saida, size_t nivel, const char *nome)
     imprimir_recuo(saida, nivel);
     fprintf(saida, "</%s>\n", nome);
 }
+
+void impressao_texto(FILE *saida, size_t nivel, const char *texto)
+{
+    imprimir_recuo(saida, nivel);
+    fprintf(saida, "%s\n", texto);
+}
+
+void impressao_declaracao(FILE *saida, const char *declaracao)
+{
+    fprintf(saida, "%s\n", declaracao);
+}

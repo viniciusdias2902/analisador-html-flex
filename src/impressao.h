@@ -14,5 +14,9 @@
 
 void impressao_abertura(FILE *saida, size_t nivel, const Tag *tag);
 void impressao_fechamento(FILE *saida, size_t nivel, const char *nome);
+void impressao_texto(FILE *saida, size_t nivel, const char *texto);
+
+/* Declarações como <!DOCTYPE html> ficam sempre na raiz do documento. */
+void impressao_declaracao(FILE *saida, const char *declaracao);
 
 #endif /* IMPRESSAO_H */
