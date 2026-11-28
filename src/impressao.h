@@ -1,0 +1,18 @@
+/*
+ * Impressão da estrutura do documento.
+ *
+ * Cada elemento ocupa uma linha, recuada de acordo com o nível em que ele
+ * aparece na hierarquia (nível 0 = raiz do documento).
+ */
+#ifndef IMPRESSAO_H
+#define IMPRESSAO_H
+
+#include <stddef.h>
+#include <stdio.h>
+
+#include "tag.h"
+
+void impressao_abertura(FILE *saida, size_t nivel, const Tag *tag);
+void impressao_fechamento(FILE *saida, size_t nivel, const char *nome);
+
+#endif /* IMPRESSAO_H */
