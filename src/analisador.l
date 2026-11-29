@@ -11,17 +11,28 @@
  *               nome/valor, e ">" ou "/>" encerra a tag.
  *   COMENTARIO  interior de <!-- ... -->, para que nada ali dentro seja
  *               confundido com tags ou texto.
+ *   BRUTO       interior de <script> e <style>: código que não é exibido
+ *               pela página e que pode conter "<" e ">" à vontade. Só a tag
+ *               de fechamento correspondente encerra o estado.
  */
+#include <string.h>
+
 #include "analisador.h"
+#include "memoria.h"
 #include "tag.h"
 
 /* Dados que acompanham o analisador durante a varredura. */
 typedef struct {
     Documento *documento;
     Tag *tag_em_construcao;
+    char *tag_bruta; /* nome da tag de conteúdo bruto aberta, ou NULL */
 } Contexto;
 
-static void concluir_tag(Contexto *contexto, bool autofechada);
+/* Devolve true se a tag concluída inicia um trecho de conteúdo bruto. */
+static bool concluir_tag(Contexto *contexto, bool autofechada);
+
+/* Devolve true se `lexema` fecha a tag de conteúdo bruto aberta. */
+static bool fechar_tag_bruta(Contexto *contexto, const char *lexema);
 
 /* Todo lexema reconhecido passa por aqui: é assim que as linhas são contadas. */
 #define YY_USER_ACTION \
@@ -32,7 +43,7 @@ static void concluir_tag(Contexto *contexto, bool autofechada);
 %option reentrant never-interactive
 %option extra-type="Contexto *"
 
-%x ETIQUETA COMENTARIO
+%x ETIQUETA COMENTARIO BRUTO
 
 ESPACO          [ \t\r\n\f]
 NOME_TAG        [A-Za-z][A-Za-z0-9:_.-]*
@@ -75,8 +86,8 @@ TEXTO           ([^<]|"<"[^A-Za-z/!?<])+
 <ETIQUETA>{
     {ATRIBUTO}      { tag_adicionar_atributo_de_lexema(
                           yyextra->tag_em_construcao, yytext); }
-    ">"             { concluir_tag(yyextra, false); BEGIN(INITIAL); }
-    "/>"            { concluir_tag(yyextra, true); BEGIN(INITIAL); }
+    ">"             { BEGIN(concluir_tag(yyextra, false) ? BRUTO : INITIAL); }
+    "/>"            { BEGIN(concluir_tag(yyextra, true) ? BRUTO : INITIAL); }
     {ESPACO}+       { /* separador entre atributos */ }
     .               { /* caractere solto dentro da tag: ignorado */ }
 }
@@ -87,19 +98,51 @@ TEXTO           ([^<]|"<"[^A-Za-z/!?<])+
     "-"             { /* hífen que não encerra o comentário */ }
 }
 
+<BRUTO>{
+    "</"{NOME_TAG}{ESPACO}*">" {
+        if (fechar_tag_bruta(yyextra, yytext)) {
+            BEGIN(INITIAL);
+        }
+    }
+    [^<]+           { /* código: não é exibido nem contado */ }
+    "<"             { /* "<" que faz parte do código */ }
+}
+
 %%
 
-static void concluir_tag(Contexto *contexto, bool autofechada)
+static bool concluir_tag(Contexto *contexto, bool autofechada)
 {
-    documento_abrir_tag(contexto->documento, contexto->tag_em_construcao,
-                        autofechada);
+    const Tag *tag = contexto->tag_em_construcao;
+    bool inicia_conteudo_bruto =
+        !autofechada && tag_tem_conteudo_bruto(tag->nome);
+
+    documento_abrir_tag(contexto->documento, tag, autofechada);
+    if (inicia_conteudo_bruto) {
+        contexto->tag_bruta = memoria_duplicar_texto(tag->nome,
+                                                     strlen(tag->nome));
+    }
     tag_destruir(contexto->tag_em_construcao);
     contexto->tag_em_construcao = NULL;
+    return inicia_conteudo_bruto;
+}
+
+static bool fechar_tag_bruta(Contexto *contexto, const char *lexema)
+{
+    char *nome = tag_extrair_nome_de_fechamento(lexema);
+    bool fecha = strcmp(nome, contexto->tag_bruta) == 0;
+
+    if (fecha) {
+        documento_fechar_tag(contexto->documento, nome);
+        free(contexto->tag_bruta);
+        contexto->tag_bruta = NULL;
+    }
+    free(nome);
+    return fecha;
 }
 
 void analisador_processar(FILE *entrada, Documento *documento)
 {
-    Contexto contexto = {documento, NULL};
+    Contexto contexto = {documento, NULL, NULL};
     yyscan_t leitor;
 
     yylex_init_extra(&contexto, &leitor);
@@ -107,6 +150,7 @@ void analisador_processar(FILE *entrada, Documento *documento)
     yylex(leitor);
     yylex_destroy(leitor);
 
-    /* Sobra apenas se o arquivo terminar no meio de uma tag. */
+    /* Sobram apenas se o arquivo terminar no meio de uma tag ou script. */
     tag_destruir(contexto.tag_em_construcao);
+    free(contexto.tag_bruta);
 }

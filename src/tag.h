@@ -53,4 +53,10 @@ bool tag_conta_como_par_sozinha(const char *nome);
  */
 bool tag_eh_em_linha(const char *nome);
 
+/*
+ * Tags cujo conteúdo é código (JavaScript ou CSS), e não texto exibido pela
+ * página: nada dentro delas deve ser interpretado como tag ou como conteúdo.
+ */
+bool tag_tem_conteudo_bruto(const char *nome);
+
 #endif /* TAG_H */

@@ -22,6 +22,8 @@ static const char *const TAGS_EM_LINHA[] = {
     "strong", "sub", "sup",  "time", "tt",     "u",      "var",  "wbr",
 };
 
+static const char *const TAGS_DE_CONTEUDO_BRUTO[] = {"script", "style"};
+
 static bool eh_espaco(char caractere)
 {
     return isspace((unsigned char)caractere) != 0;
@@ -156,4 +158,10 @@ bool tag_conta_como_par_sozinha(const char *nome)
 bool tag_eh_em_linha(const char *nome)
 {
     return pertence(nome, TAGS_EM_LINHA, QUANTIDADE(TAGS_EM_LINHA));
+}
+
+bool tag_tem_conteudo_bruto(const char *nome)
+{
+    return pertence(nome, TAGS_DE_CONTEUDO_BRUTO,
+                    QUANTIDADE(TAGS_DE_CONTEUDO_BRUTO));
 }
