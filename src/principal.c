@@ -3,6 +3,9 @@
  *
  * Uso: analisador [arquivo.html]
  * Sem argumentos, o documento é lido da entrada padrão.
+ *
+ * Exibe a estrutura hierárquica do documento e, ao final, as estatísticas:
+ * pares de tags, linhas e caracteres do conteúdo.
  */
 #include <errno.h>
 #include <stdio.h>
@@ -10,10 +13,13 @@
 #include <string.h>
 
 #include "analisador.h"
+#include "documento.h"
+#include "impressao.h"
 
 int main(int argc, char *argv[])
 {
     FILE *entrada = stdin;
+    Documento *documento;
 
     if (argc > 2) {
         fprintf(stderr, "Uso: %s [arquivo.html]\n", argv[0]);
@@ -28,7 +34,12 @@ int main(int argc, char *argv[])
         }
     }
 
-    analisador_processar(entrada, stdout);
+    documento = documento_criar(stdout);
+    puts("Estrutura hierárquica do documento:\n");
+    analisador_processar(entrada, documento);
+    putchar('\n');
+    impressao_estatisticas(stdout, documento_estatisticas(documento));
+    documento_destruir(documento);
 
     if (entrada != stdin) {
         fclose(entrada);

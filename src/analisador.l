@@ -2,30 +2,30 @@
 /*
  * Especificação Flex do analisador de código HTML.
  *
- * Etapa 3 do roteiro: reconhecer todas as tags (com atributos) e os textos
- * existentes entre elas, exibindo-os.
+ * O analisador apenas reconhece os elementos léxicos do documento e os
+ * repassa ao módulo `documento`, que monta a hierarquia e as estatísticas.
  *
- * Uma tag de abertura é reconhecida em partes, com o auxílio de um estado
- * exclusivo: "<nome" entra em ETIQUETA, onde cada atributo é casado por uma
- * expressão regular no formato nome/valor, até que ">" ou "/>" encerre a tag.
- * Comentários usam outro estado exclusivo (COMENTARIO), de modo que nada do
- * que estiver dentro deles seja confundido com tags ou texto.
+ * Estados exclusivos:
+ *   ETIQUETA    interior de uma tag de abertura. "<nome" entra no estado,
+ *               cada atributo é casado por uma expressão regular no formato
+ *               nome/valor, e ">" ou "/>" encerra a tag.
+ *   COMENTARIO  interior de <!-- ... -->, para que nada ali dentro seja
+ *               confundido com tags ou texto.
  */
 #include "analisador.h"
-#include "impressao.h"
 #include "tag.h"
-#include "texto.h"
 
 /* Dados que acompanham o analisador durante a varredura. */
 typedef struct {
-    FILE *saida;
+    Documento *documento;
     Tag *tag_em_construcao;
 } Contexto;
 
-static void concluir_tag(Contexto *contexto);
-static void exibir_texto(Contexto *contexto, const char *texto, size_t tamanho);
-static void exibir_declaracao(Contexto *contexto, const char *texto,
-                              size_t tamanho);
+static void concluir_tag(Contexto *contexto, bool autofechada);
+
+/* Todo lexema reconhecido passa por aqui: é assim que as linhas são contadas. */
+#define YY_USER_ACTION \
+    documento_registrar_fonte(yyextra->documento, yytext, (size_t)yyleng);
 %}
 
 %option noyywrap nounput noinput nodefault
@@ -58,16 +58,28 @@ TEXTO           ([^<]|"<"[^A-Za-z/!?<])+
 "</"{NOME_TAG}{ESPACO}*">" {
     char *nome = tag_extrair_nome_de_fechamento(yytext);
 
-    impressao_fechamento(yyextra->saida, 0, nome);
+    documento_fechar_tag(yyextra->documento, nome);
     free(nome);
 }
 
 "<!--"              { BEGIN(COMENTARIO); }
-{DOCTYPE}           { exibir_declaracao(yyextra, yytext, (size_t)yyleng); }
+{DOCTYPE}           { documento_declarar(yyextra->documento, yytext,
+                                         (size_t)yyleng); }
 {DECLARACAO}        { /* outras declarações e instruções: ignoradas */ }
 
-{TEXTO}             { exibir_texto(yyextra, yytext, (size_t)yyleng); }
-"<"                 { exibir_texto(yyextra, yytext, (size_t)yyleng); }
+{TEXTO}             { documento_adicionar_texto(yyextra->documento, yytext,
+                                                (size_t)yyleng); }
+"<"                 { documento_adicionar_texto(yyextra->documento, yytext,
+                                                (size_t)yyleng); }
+
+<ETIQUETA>{
+    {ATRIBUTO}      { tag_adicionar_atributo_de_lexema(
+                          yyextra->tag_em_construcao, yytext); }
+    ">"             { concluir_tag(yyextra, false); BEGIN(INITIAL); }
+    "/>"            { concluir_tag(yyextra, true); BEGIN(INITIAL); }
+    {ESPACO}+       { /* separador entre atributos */ }
+    .               { /* caractere solto dentro da tag: ignorado */ }
+}
 
 <COMENTARIO>{
     "-->"           { BEGIN(INITIAL); }
@@ -75,45 +87,19 @@ TEXTO           ([^<]|"<"[^A-Za-z/!?<])+
     "-"             { /* hífen que não encerra o comentário */ }
 }
 
-<ETIQUETA>{
-    {ATRIBUTO}      { tag_adicionar_atributo_de_lexema(
-                          yyextra->tag_em_construcao, yytext); }
-    "/"?">"         { concluir_tag(yyextra); BEGIN(INITIAL); }
-    {ESPACO}+       { /* separador entre atributos */ }
-    .               { /* caractere solto dentro da tag: ignorado */ }
-}
-
 %%
 
-static void concluir_tag(Contexto *contexto)
+static void concluir_tag(Contexto *contexto, bool autofechada)
 {
-    impressao_abertura(contexto->saida, 0, contexto->tag_em_construcao);
+    documento_abrir_tag(contexto->documento, contexto->tag_em_construcao,
+                        autofechada);
     tag_destruir(contexto->tag_em_construcao);
     contexto->tag_em_construcao = NULL;
 }
 
-static void exibir_texto(Contexto *contexto, const char *texto, size_t tamanho)
+void analisador_processar(FILE *entrada, Documento *documento)
 {
-    char *normalizado = texto_normalizar(texto, tamanho);
-
-    if (normalizado[0] != '\0') {
-        impressao_texto(contexto->saida, 0, normalizado);
-    }
-    free(normalizado);
-}
-
-static void exibir_declaracao(Contexto *contexto, const char *texto,
-                              size_t tamanho)
-{
-    char *normalizada = texto_normalizar(texto, tamanho);
-
-    impressao_declaracao(contexto->saida, normalizada);
-    free(normalizada);
-}
-
-void analisador_processar(FILE *entrada, FILE *saida)
-{
-    Contexto contexto = {saida, NULL};
+    Contexto contexto = {documento, NULL};
     yyscan_t leitor;
 
     yylex_init_extra(&contexto, &leitor);

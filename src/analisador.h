@@ -7,7 +7,12 @@
 
 #include <stdio.h>
 
-/* Percorre `entrada` e escreve em `saida` as tags e os textos reconhecidos. */
-void analisador_processar(FILE *entrada, FILE *saida);
+#include "documento.h"
+
+/*
+ * Percorre `entrada` até o fim, informando a `documento` cada declaração,
+ * tag e texto encontrados.
+ */
+void analisador_processar(FILE *entrada, Documento *documento);
 
 #endif /* ANALISADOR_H */
