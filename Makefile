@@ -23,7 +23,7 @@ OBJ_MODULOS   = $(filter-out $(OBJ_PRINCIPAL),$(FONTES:src/%.c=build/%.o)) $(OBJ
 FONTES_TESTE = $(wildcard tests/teste_*.c)
 BIN_TESTE    = $(FONTES_TESTE:tests/%.c=build/%)
 
-.PHONY: all teste teste-unitario clean
+.PHONY: all teste teste-unitario teste-integracao clean
 
 all: $(PROGRAMA)
 
@@ -47,7 +47,7 @@ build/teste_%: tests/teste_%.c tests/teste.h $(OBJ_MODULOS) | build
 build:
 	mkdir -p build
 
-teste: teste-unitario
+teste: teste-unitario teste-integracao
 
 teste-unitario: $(BIN_TESTE)
 	@falhas=0; \
@@ -56,6 +56,10 @@ teste-unitario: $(BIN_TESTE)
 		./$$teste || falhas=1; \
 	done; \
 	exit $$falhas
+
+teste-integracao: $(PROGRAMA)
+	@echo "== testes de integração"
+	@sh tests/integracao/executar.sh ./$(PROGRAMA)
 
 clean:
 	rm -rf build $(PROGRAMA)
