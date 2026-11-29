@@ -163,6 +163,47 @@ static void aceita_doctype_em_minusculas_e_com_espacos(void)
     free(r.estrutura);
 }
 
+/* ------------------------------------------------------ script e style */
+
+static void nao_interpreta_o_conteudo_de_script(void)
+{
+    Resultado r = analisar("<script>\n"
+                           "  if (a < b && c > d) {\n"
+                           "    document.write(\"<p>falso</p>\");\n"
+                           "  }\n"
+                           "</script>\n"
+                           "<p>ok</p>\n");
+
+    VERIFICAR_TEXTO("<script>\n</script>\n<p>\n  ok\n</p>\n", r.estrutura);
+    VERIFICAR_INT(2, r.pares);
+    VERIFICAR_INT(2, r.caracteres);
+    VERIFICAR_INT(6, r.linhas);
+    free(r.estrutura);
+}
+
+static void nao_conta_o_conteudo_de_style(void)
+{
+    Resultado r = analisar("<STYLE type=\"text/css\">\n"
+                           "  p > a { color: red; }\n"
+                           "</Style >");
+
+    VERIFICAR_TEXTO("<style type=\"text/css\">\n</style>\n", r.estrutura);
+    VERIFICAR_INT(1, r.pares);
+    VERIFICAR_INT(0, r.caracteres);
+    free(r.estrutura);
+}
+
+static void script_externo_seguido_de_conteudo_normal(void)
+{
+    Resultado r = analisar("<script src=\"a.js\"></script><b>x</b>");
+
+    VERIFICAR_TEXTO("<script src=\"a.js\">\n</script>\n<b>\n  x\n</b>\n",
+                    r.estrutura);
+    VERIFICAR_INT(2, r.pares);
+    VERIFICAR_INT(1, r.caracteres);
+    free(r.estrutura);
+}
+
 /* -------------------------------------------------------- estatísticas */
 
 static void conta_um_par_por_tag_fechada(void)
@@ -270,6 +311,9 @@ int main(void)
     EXECUTAR(ignora_comentarios);
     EXECUTAR(exibe_a_declaracao_doctype);
     EXECUTAR(aceita_doctype_em_minusculas_e_com_espacos);
+    EXECUTAR(nao_interpreta_o_conteudo_de_script);
+    EXECUTAR(nao_conta_o_conteudo_de_style);
+    EXECUTAR(script_externo_seguido_de_conteudo_normal);
     EXECUTAR(conta_um_par_por_tag_fechada);
     EXECUTAR(conta_br_e_img_como_pares);
     EXECUTAR(conta_as_linhas_do_arquivo);

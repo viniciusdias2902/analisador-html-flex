@@ -140,6 +140,14 @@ static void identifica_tags_em_linha(void)
     VERIFICAR(!tag_eh_em_linha("br"));
 }
 
+static void identifica_tags_de_conteudo_bruto(void)
+{
+    VERIFICAR(tag_tem_conteudo_bruto("script"));
+    VERIFICAR(tag_tem_conteudo_bruto("style"));
+    VERIFICAR(!tag_tem_conteudo_bruto("p"));
+    VERIFICAR(!tag_tem_conteudo_bruto("title"));
+}
+
 int main(void)
 {
     EXECUTAR(cria_tag_com_nome_em_minusculas);
@@ -155,5 +163,6 @@ int main(void)
     EXECUTAR(identifica_tags_vazias);
     EXECUTAR(apenas_br_e_img_contam_como_par_sozinhas);
     EXECUTAR(identifica_tags_em_linha);
+    EXECUTAR(identifica_tags_de_conteudo_bruto);
     return RESUMO();
 }
