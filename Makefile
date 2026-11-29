@@ -2,6 +2,7 @@
 #
 #   make          compila o programa ./analisador
 #   make teste    compila e executa os testes
+#   make pacote   gera analisador-html.zip para a entrega
 #   make clean    remove tudo o que foi gerado
 
 CC  = gcc
@@ -23,7 +24,7 @@ OBJ_MODULOS   = $(filter-out $(OBJ_PRINCIPAL),$(FONTES:src/%.c=build/%.o)) $(OBJ
 FONTES_TESTE = $(wildcard tests/teste_*.c)
 BIN_TESTE    = $(FONTES_TESTE:tests/%.c=build/%)
 
-.PHONY: all teste teste-unitario teste-integracao clean
+.PHONY: all teste teste-unitario teste-integracao pacote clean
 
 all: $(PROGRAMA)
 
@@ -61,7 +62,11 @@ teste-integracao: $(PROGRAMA)
 	@echo "== testes de integração"
 	@sh tests/integracao/executar.sh ./$(PROGRAMA)
 
+# Compacta a versão registrada no Git (último commit) para a entrega.
+pacote:
+	git archive --format=zip --prefix=analisador-html/ -o analisador-html.zip HEAD
+
 clean:
-	rm -rf build $(PROGRAMA)
+	rm -rf build $(PROGRAMA) analisador-html.zip
 
 -include $(wildcard build/*.d)
