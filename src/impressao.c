@@ -47,3 +47,13 @@ void impressao_declaracao(FILE *saida, const char *declaracao)
 {
     fprintf(saida, "%s\n", declaracao);
 }
+
+void impressao_estatisticas(FILE *saida, const Estatisticas *estatisticas)
+{
+    fprintf(saida, "Quantidade de pares de tags HTML: %zu;\n",
+            estatisticas_pares(estatisticas));
+    fprintf(saida, "Quantidade de linhas: %zu;\n",
+            estatisticas_linhas(estatisticas));
+    fprintf(saida, "Quantidade de caracteres do conteúdo: %zu.\n",
+            estatisticas_caracteres(estatisticas));
+}

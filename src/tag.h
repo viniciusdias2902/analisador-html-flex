@@ -47,4 +47,10 @@ bool tag_eh_vazia(const char *nome);
  */
 bool tag_conta_como_par_sozinha(const char *nome);
 
+/*
+ * Tags em linha (como <b>, <a> e <span>) não interrompem o fluxo do texto:
+ * um espaço ao lado delas continua sendo exibido pelo navegador.
+ */
+bool tag_eh_em_linha(const char *nome);
+
 #endif /* TAG_H */

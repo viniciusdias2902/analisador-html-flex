@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "estatisticas.h"
 #include "tag.h"
 
 void impressao_abertura(FILE *saida, size_t nivel, const Tag *tag);
@@ -18,5 +19,8 @@ void impressao_texto(FILE *saida, size_t nivel, const char *texto);
 
 /* Declarações como <!DOCTYPE html> ficam sempre na raiz do documento. */
 void impressao_declaracao(FILE *saida, const char *declaracao);
+
+/* Resumo final, no formato apresentado pelo enunciado. */
+void impressao_estatisticas(FILE *saida, const Estatisticas *estatisticas);
 
 #endif /* IMPRESSAO_H */

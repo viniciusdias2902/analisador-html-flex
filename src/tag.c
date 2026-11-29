@@ -15,6 +15,13 @@ static const char *const TAGS_VAZIAS[] = {
 
 static const char *const TAGS_PAR_SOZINHAS[] = {"br", "img"};
 
+static const char *const TAGS_EM_LINHA[] = {
+    "a",    "abbr", "b",     "bdi",  "bdo",    "cite",   "code", "data",
+    "del",  "dfn",  "em",    "font", "i",      "img",    "ins",  "kbd",
+    "label", "mark", "q",    "s",    "samp",   "small",  "span", "strike",
+    "strong", "sub", "sup",  "time", "tt",     "u",      "var",  "wbr",
+};
+
 static bool eh_espaco(char caractere)
 {
     return isspace((unsigned char)caractere) != 0;
@@ -144,4 +151,9 @@ bool tag_eh_vazia(const char *nome)
 bool tag_conta_como_par_sozinha(const char *nome)
 {
     return pertence(nome, TAGS_PAR_SOZINHAS, QUANTIDADE(TAGS_PAR_SOZINHAS));
+}
+
+bool tag_eh_em_linha(const char *nome)
+{
+    return pertence(nome, TAGS_EM_LINHA, QUANTIDADE(TAGS_EM_LINHA));
 }
