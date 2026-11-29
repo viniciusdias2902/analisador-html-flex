@@ -1,6 +1,7 @@
 /* Testes da impressão da estrutura do documento. */
 #include <stdlib.h>
 
+#include "estatisticas.h"
 #include "impressao.h"
 #include "tag.h"
 #include "teste.h"
@@ -89,6 +90,22 @@ static void imprime_declaracao_na_raiz(void)
     VERIFICAR_CAPTURA("<!DOCTYPE html>\n", saida);
 }
 
+static void imprime_as_estatisticas_no_formato_do_enunciado(void)
+{
+    FILE *saida = iniciar_captura();
+    Estatisticas estatisticas;
+
+    estatisticas_iniciar(&estatisticas);
+    estatisticas_registrar_trecho(&estatisticas, "a\nb\n", 4);
+    estatisticas_registrar_par(&estatisticas);
+    estatisticas_somar_caracteres(&estatisticas, 1533);
+    impressao_estatisticas(saida, &estatisticas);
+    VERIFICAR_CAPTURA("Quantidade de pares de tags HTML: 1;\n"
+                      "Quantidade de linhas: 2;\n"
+                      "Quantidade de caracteres do conteúdo: 1533.\n",
+                      saida);
+}
+
 int main(void)
 {
     EXECUTAR(imprime_abertura_sem_atributos);
@@ -98,5 +115,6 @@ int main(void)
     EXECUTAR(imprime_fechamento_recuado);
     EXECUTAR(imprime_texto_recuado);
     EXECUTAR(imprime_declaracao_na_raiz);
+    EXECUTAR(imprime_as_estatisticas_no_formato_do_enunciado);
     return RESUMO();
 }

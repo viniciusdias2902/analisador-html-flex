@@ -127,6 +127,19 @@ static void apenas_br_e_img_contam_como_par_sozinhas(void)
     VERIFICAR(!tag_conta_como_par_sozinha("p"));
 }
 
+static void identifica_tags_em_linha(void)
+{
+    VERIFICAR(tag_eh_em_linha("b"));
+    VERIFICAR(tag_eh_em_linha("a"));
+    VERIFICAR(tag_eh_em_linha("span"));
+    VERIFICAR(tag_eh_em_linha("strong"));
+    VERIFICAR(tag_eh_em_linha("img"));
+    VERIFICAR(!tag_eh_em_linha("p"));
+    VERIFICAR(!tag_eh_em_linha("div"));
+    VERIFICAR(!tag_eh_em_linha("li"));
+    VERIFICAR(!tag_eh_em_linha("br"));
+}
+
 int main(void)
 {
     EXECUTAR(cria_tag_com_nome_em_minusculas);
@@ -141,5 +154,6 @@ int main(void)
     EXECUTAR(extrai_o_nome_de_uma_tag_de_fechamento);
     EXECUTAR(identifica_tags_vazias);
     EXECUTAR(apenas_br_e_img_contam_como_par_sozinhas);
+    EXECUTAR(identifica_tags_em_linha);
     return RESUMO();
 }
