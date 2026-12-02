@@ -2,60 +2,42 @@ Estrutura hierárquica do documento:
 
 <!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8">
-    <title>
-      Compiladores
-    </title>
-    <link rel="stylesheet" href="estilo.css">
-    <style>
-    </style>
-  </head>
-  <body class="pagina" id="principal">
-    <h1>
-      Trabalho Prático II
-    </h1>
-    <p>
-      Analisador de
-      <b>
-        HTML
-      </b>
-      feito com
-      <a href="https://github.com/westes/flex" target="_blank">
-        Flex
-      </a>
-      .
-      <br>
-      Caf&eacute; &amp; c&#243;digo: 1 &lt; 2.
-    </p>
-    <img src="logo.png" alt="Logotipo" width="120">
-    <ul>
-      <li>
-        Léxico
-      </li>
-      <li>
-        Sintático
-        <em>
-          e
-        </em>
-        semântico
-      </li>
-    </ul>
-    <table border="1">
-      <tr>
-        <td>
-          a
-        </td>
-        <td>
-          b
-        </td>
-      </tr>
-    </table>
-    <script>
-    </script>
-    <input type="text" disabled>
-  </body>
-</html>
+├─ <head>
+│  ├─ <meta charset="UTF-8">
+│  ├─ <title>
+│  │  └─ Compiladores
+│  ├─ <link rel="stylesheet" href="estilo.css">
+│  └─ <style>
+└─ <body class="pagina" id="principal">
+   ├─ <h1>
+   │  └─ Trabalho Prático II
+   ├─ <p>
+   │  ├─ Analisador de
+   │  ├─ <b>
+   │  │  └─ HTML
+   │  ├─ feito com
+   │  ├─ <a href="https://github.com/westes/flex" target="_blank">
+   │  │  └─ Flex
+   │  ├─ .
+   │  ├─ <br>
+   │  └─ Caf&eacute; &amp; c&#243;digo: 1 &lt; 2.
+   ├─ <img src="logo.png" alt="Logotipo" width="120">
+   ├─ <ul>
+   │  ├─ <li>
+   │  │  └─ Léxico
+   │  └─ <li>
+   │     ├─ Sintático
+   │     ├─ <em>
+   │     │  └─ e
+   │     └─ semântico
+   ├─ <table border="1">
+   │  └─ <tr>
+   │     ├─ <td>
+   │     │  └─ a
+   │     └─ <td>
+   │        └─ b
+   ├─ <script>
+   └─ <input type="text" disabled>
 
 Quantidade de pares de tags HTML: 20;
 Quantidade de linhas: 36;

@@ -1,4 +1,4 @@
-/* Testes da impressão da estrutura do documento. */
+/* Testes da impressão da árvore do documento e das estatísticas. */
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -32,74 +32,6 @@ static FILE *iniciar_captura(void)
         fclose(saida);                                                        \
         TEST_ASSERT_EQUAL_STRING(esperado, conteudo_capturado);               \
     } while (0)
-
-static void imprime_abertura_sem_atributos(void)
-{
-    FILE *saida = iniciar_captura();
-    Tag *tag = tag_criar("p");
-
-    impressao_abertura(saida, 0, tag);
-    VERIFICAR_CAPTURA("<p>\n", saida);
-    tag_destruir(tag);
-}
-
-static void recua_dois_espacos_por_nivel(void)
-{
-    FILE *saida = iniciar_captura();
-    Tag *tag = tag_criar("p");
-
-    impressao_abertura(saida, 3, tag);
-    VERIFICAR_CAPTURA("      <p>\n", saida);
-    tag_destruir(tag);
-}
-
-static void imprime_atributos_com_e_sem_valor(void)
-{
-    FILE *saida = iniciar_captura();
-    Tag *tag = tag_criar("input");
-
-    tag_adicionar_atributo(tag, "type", "text");
-    tag_adicionar_atributo(tag, "disabled", NULL);
-    tag_adicionar_atributo(tag, "value", "");
-    impressao_abertura(saida, 0, tag);
-    VERIFICAR_CAPTURA("<input type=\"text\" disabled value=\"\">\n", saida);
-    tag_destruir(tag);
-}
-
-static void usa_aspas_simples_quando_o_valor_tem_aspas_duplas(void)
-{
-    FILE *saida = iniciar_captura();
-    Tag *tag = tag_criar("a");
-
-    tag_adicionar_atributo(tag, "title", "diga \"oi\"");
-    impressao_abertura(saida, 0, tag);
-    VERIFICAR_CAPTURA("<a title='diga \"oi\"'>\n", saida);
-    tag_destruir(tag);
-}
-
-static void imprime_fechamento_recuado(void)
-{
-    FILE *saida = iniciar_captura();
-
-    impressao_fechamento(saida, 1, "body");
-    VERIFICAR_CAPTURA("  </body>\n", saida);
-}
-
-static void imprime_texto_recuado(void)
-{
-    FILE *saida = iniciar_captura();
-
-    impressao_texto(saida, 2, "Olá, mundo!");
-    VERIFICAR_CAPTURA("    Olá, mundo!\n", saida);
-}
-
-static void imprime_declaracao_na_raiz(void)
-{
-    FILE *saida = iniciar_captura();
-
-    impressao_declaracao(saida, "<!DOCTYPE html>");
-    VERIFICAR_CAPTURA("<!DOCTYPE html>\n", saida);
-}
 
 /* ------------------------------------------------- árvore com conectores */
 
@@ -192,6 +124,36 @@ static void elemento_da_arvore_exibe_seus_atributos(void)
     VERIFICAR_CAPTURA("<a href=\"x.html\" download>\n└─ baixar\n", saida);
 }
 
+static void atributo_pode_ter_valor_vazio_ou_nenhum_valor(void)
+{
+    FILE *saida = iniciar_captura();
+    No *raiz = arvore_criar();
+    Tag *tag = tag_criar("input");
+
+    tag_adicionar_atributo(tag, "type", "text");
+    tag_adicionar_atributo(tag, "disabled", NULL);
+    tag_adicionar_atributo(tag, "value", "");
+    arvore_adicionar_elemento(raiz, tag);
+    tag_destruir(tag);
+    impressao_arvore(saida, raiz);
+    arvore_destruir(raiz);
+    VERIFICAR_CAPTURA("<input type=\"text\" disabled value=\"\">\n", saida);
+}
+
+static void usa_aspas_simples_quando_o_valor_tem_aspas_duplas(void)
+{
+    FILE *saida = iniciar_captura();
+    No *raiz = arvore_criar();
+    Tag *tag = tag_criar("a");
+
+    tag_adicionar_atributo(tag, "title", "diga \"oi\"");
+    arvore_adicionar_elemento(raiz, tag);
+    tag_destruir(tag);
+    impressao_arvore(saida, raiz);
+    arvore_destruir(raiz);
+    VERIFICAR_CAPTURA("<a title='diga \"oi\"'>\n", saida);
+}
+
 static void imprime_as_estatisticas_no_formato_do_enunciado(void)
 {
     FILE *saida = iniciar_captura();
@@ -211,18 +173,13 @@ static void imprime_as_estatisticas_no_formato_do_enunciado(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(imprime_abertura_sem_atributos);
-    RUN_TEST(recua_dois_espacos_por_nivel);
-    RUN_TEST(imprime_atributos_com_e_sem_valor);
-    RUN_TEST(usa_aspas_simples_quando_o_valor_tem_aspas_duplas);
-    RUN_TEST(imprime_fechamento_recuado);
-    RUN_TEST(imprime_texto_recuado);
-    RUN_TEST(imprime_declaracao_na_raiz);
     RUN_TEST(arvore_vazia_nao_imprime_nada);
     RUN_TEST(nos_de_primeiro_nivel_ficam_sem_conector);
     RUN_TEST(ultimo_filho_usa_conector_de_canto);
     RUN_TEST(guia_vertical_acompanha_ramos_ainda_abertos);
     RUN_TEST(elemento_da_arvore_exibe_seus_atributos);
+    RUN_TEST(atributo_pode_ter_valor_vazio_ou_nenhum_valor);
+    RUN_TEST(usa_aspas_simples_quando_o_valor_tem_aspas_duplas);
     RUN_TEST(imprime_as_estatisticas_no_formato_do_enunciado);
     return UNITY_END();
 }

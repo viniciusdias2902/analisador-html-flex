@@ -3,11 +3,12 @@
 #include <stdlib.h>
 
 #include "lexico/analisador.h"
+#include "saida/impressao.h"
 #include "analise/documento.h"
 #include "unity.h"
 
 typedef struct {
-    char *estrutura; /* hierarquia impressa (liberar com free) */
+    char *estrutura; /* árvore desenhada (liberar com free) */
     size_t linhas;
     size_t pares;
     size_t caracteres;
@@ -27,12 +28,13 @@ static Resultado analisar(const char *html)
     size_t tamanho = 0;
     FILE *entrada = tmpfile();
     FILE *saida = open_memstream(&resultado.estrutura, &tamanho);
-    Documento *documento = documento_criar(saida);
+    Documento *documento = documento_criar();
     const Estatisticas *estatisticas = documento_estatisticas(documento);
 
     fputs(html, entrada);
     rewind(entrada);
     analisador_processar(entrada, documento);
+    impressao_arvore(saida, documento_arvore(documento));
 
     resultado.linhas = estatisticas_linhas(estatisticas);
     resultado.pares = estatisticas_pares(estatisticas);
@@ -50,11 +52,8 @@ static void exibe_as_tags_respeitando_a_hierarquia(void)
     Resultado r = analisar("<html><body><p></p></body></html>");
 
     TEST_ASSERT_EQUAL_STRING("<html>\n"
-                             "  <body>\n"
-                             "    <p>\n"
-                             "    </p>\n"
-                             "  </body>\n"
-                             "</html>\n",
+                             "└─ <body>\n"
+                             "   └─ <p>\n",
                              r.estrutura);
     free(r.estrutura);
 }
@@ -63,7 +62,8 @@ static void normaliza_nomes_em_maiusculas(void)
 {
     Resultado r = analisar("<DIV></Div >");
 
-    TEST_ASSERT_EQUAL_STRING("<div>\n</div>\n", r.estrutura);
+    TEST_ASSERT_EQUAL_STRING("<div>\n",
+                             r.estrutura);
     TEST_ASSERT_EQUAL_INT(1, r.pares);
     free(r.estrutura);
 }
@@ -83,7 +83,8 @@ static void aceita_sinal_de_maior_dentro_do_valor(void)
 {
     Resultado r = analisar("<p title=\"a > b\"></p>");
 
-    TEST_ASSERT_EQUAL_STRING("<p title=\"a > b\">\n</p>\n", r.estrutura);
+    TEST_ASSERT_EQUAL_STRING("<p title=\"a > b\">\n",
+                             r.estrutura);
     free(r.estrutura);
 }
 
@@ -111,7 +112,9 @@ static void exibe_o_texto_dentro_da_tag(void)
 {
     Resultado r = analisar("<p>Olá, mundo!</p>");
 
-    TEST_ASSERT_EQUAL_STRING("<p>\n  Olá, mundo!\n</p>\n", r.estrutura);
+    TEST_ASSERT_EQUAL_STRING("<p>\n"
+                             "└─ Olá, mundo!\n",
+                             r.estrutura);
     free(r.estrutura);
 }
 
@@ -119,7 +122,9 @@ static void ignora_espacos_entre_tags(void)
 {
     Resultado r = analisar("<ul>\n    <li>um</li>\n</ul>\n");
 
-    TEST_ASSERT_EQUAL_STRING("<ul>\n  <li>\n    um\n  </li>\n</ul>\n",
+    TEST_ASSERT_EQUAL_STRING("<ul>\n"
+                             "└─ <li>\n"
+                             "   └─ um\n",
                              r.estrutura);
     TEST_ASSERT_EQUAL_INT(2, r.caracteres);
     free(r.estrutura);
@@ -129,7 +134,8 @@ static void normaliza_os_espacos_do_texto(void)
 {
     Resultado r = analisar("<p>\n    Um texto\n    em   duas linhas\n</p>");
 
-    TEST_ASSERT_EQUAL_STRING("<p>\n  Um texto em duas linhas\n</p>\n",
+    TEST_ASSERT_EQUAL_STRING("<p>\n"
+                             "└─ Um texto em duas linhas\n",
                              r.estrutura);
     TEST_ASSERT_EQUAL_INT(23, r.caracteres);
     free(r.estrutura);
@@ -139,7 +145,10 @@ static void trata_sinal_de_menor_solto_como_texto(void)
 {
     Resultado r = analisar("<p>a < b e 1<2</p><");
 
-    TEST_ASSERT_EQUAL_STRING("<p>\n  a < b e 1<2\n</p>\n<\n", r.estrutura);
+    TEST_ASSERT_EQUAL_STRING("<p>\n"
+                             "└─ a < b e 1<2\n"
+                             "<\n",
+                             r.estrutura);
     TEST_ASSERT_EQUAL_INT(12, r.caracteres);
     free(r.estrutura);
 }
@@ -151,7 +160,10 @@ static void ignora_comentarios(void)
     Resultado r = analisar("<!-- <b>oculto</b> -->\n"
                            "<p>a<!-- x - y -- z\n outra linha -->b</p>");
 
-    TEST_ASSERT_EQUAL_STRING("<p>\n  a\n  b\n</p>\n", r.estrutura);
+    TEST_ASSERT_EQUAL_STRING("<p>\n"
+                             "├─ a\n"
+                             "└─ b\n",
+                             r.estrutura);
     TEST_ASSERT_EQUAL_INT(1, r.pares);
     TEST_ASSERT_EQUAL_INT(2, r.caracteres);
     TEST_ASSERT_EQUAL_INT(3, r.linhas);
@@ -162,7 +174,9 @@ static void exibe_a_declaracao_doctype(void)
 {
     Resultado r = analisar("<!DOCTYPE html>\n<html></html>");
 
-    TEST_ASSERT_EQUAL_STRING("<!DOCTYPE html>\n<html>\n</html>\n", r.estrutura);
+    TEST_ASSERT_EQUAL_STRING("<!DOCTYPE html>\n"
+                             "<html>\n",
+                             r.estrutura);
     TEST_ASSERT_EQUAL_INT(1, r.pares);
     free(r.estrutura);
 }
@@ -186,7 +200,9 @@ static void nao_interpreta_o_conteudo_de_script(void)
                            "</script>\n"
                            "<p>ok</p>\n");
 
-    TEST_ASSERT_EQUAL_STRING("<script>\n</script>\n<p>\n  ok\n</p>\n",
+    TEST_ASSERT_EQUAL_STRING("<script>\n"
+                             "<p>\n"
+                             "└─ ok\n",
                              r.estrutura);
     TEST_ASSERT_EQUAL_INT(2, r.pares);
     TEST_ASSERT_EQUAL_INT(2, r.caracteres);
@@ -200,7 +216,7 @@ static void nao_conta_o_conteudo_de_style(void)
                            "  p > a { color: red; }\n"
                            "</Style >");
 
-    TEST_ASSERT_EQUAL_STRING("<style type=\"text/css\">\n</style>\n",
+    TEST_ASSERT_EQUAL_STRING("<style type=\"text/css\">\n",
                              r.estrutura);
     TEST_ASSERT_EQUAL_INT(1, r.pares);
     TEST_ASSERT_EQUAL_INT(0, r.caracteres);
@@ -211,8 +227,9 @@ static void script_externo_seguido_de_conteudo_normal(void)
 {
     Resultado r = analisar("<script src=\"a.js\"></script><b>x</b>");
 
-    TEST_ASSERT_EQUAL_STRING("<script src=\"a.js\">\n</script>\n"
-                             "<b>\n  x\n</b>\n",
+    TEST_ASSERT_EQUAL_STRING("<script src=\"a.js\">\n"
+                             "<b>\n"
+                             "└─ x\n",
                              r.estrutura);
     TEST_ASSERT_EQUAL_INT(2, r.pares);
     TEST_ASSERT_EQUAL_INT(1, r.caracteres);
@@ -280,28 +297,21 @@ static void analisa_um_documento_completo(void)
 
     TEST_ASSERT_EQUAL_STRING("<!DOCTYPE html>\n"
                              "<html lang=\"pt-BR\">\n"
-                             "  <head>\n"
-                             "    <meta charset=\"UTF-8\">\n"
-                             "    <title>\n"
-                             "      Exemplo\n"
-                             "    </title>\n"
-                             "  </head>\n"
-                             "  <body>\n"
-                             "    <h1>\n"
-                             "      Título\n"
-                             "    </h1>\n"
-                             "    <p>\n"
-                             "      Um\n"
-                             "      <a href=\"#\">\n"
-                             "        link\n"
-                             "      </a>\n"
-                             "      .\n"
-                             "      <br>\n"
-                             "      Fim.\n"
-                             "    </p>\n"
-                             "    <img src=\"foto.png\" alt=\"Foto\">\n"
-                             "  </body>\n"
-                             "</html>\n",
+                             "├─ <head>\n"
+                             "│  ├─ <meta charset=\"UTF-8\">\n"
+                             "│  └─ <title>\n"
+                             "│     └─ Exemplo\n"
+                             "└─ <body>\n"
+                             "   ├─ <h1>\n"
+                             "   │  └─ Título\n"
+                             "   ├─ <p>\n"
+                             "   │  ├─ Um\n"
+                             "   │  ├─ <a href=\"#\">\n"
+                             "   │  │  └─ link\n"
+                             "   │  ├─ .\n"
+                             "   │  ├─ <br>\n"
+                             "   │  └─ Fim.\n"
+                             "   └─ <img src=\"foto.png\" alt=\"Foto\">\n",
                              r.estrutura);
     /* html, head, title, body, h1, p, a + br + img */
     TEST_ASSERT_EQUAL_INT(9, r.pares);
