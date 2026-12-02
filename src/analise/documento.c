@@ -4,29 +4,49 @@
 #include <string.h>
 
 #include "dominio/conteudo.h"
-#include "saida/impressao.h"
 #include "util/memoria.h"
-#include "dominio/pilha.h"
+#include "util/pilha.h"
 #include "util/texto.h"
 
 struct Documento {
-    FILE *saida;
-    Pilha *tags_abertas;
+    No *raiz;
+    Pilha *abertos; /* nós dos elementos abertos; o topo é o mais interno */
     Estatisticas estatisticas;
     FluxoDeConteudo fluxo;
 };
 
-static size_t nivel_atual(const Documento *documento)
+/* Nó que recebe o próximo filho: o elemento aberto mais interno, ou a raiz. */
+static No *no_atual(const Documento *documento)
 {
-    return pilha_tamanho(documento->tags_abertas);
+    No *topo = pilha_topo(documento->abertos);
+
+    return topo != NULL ? topo : documento->raiz;
 }
 
-Documento *documento_criar(FILE *saida)
+/*
+ * Quantos elementos abertos é preciso fechar para encerrar a tag `nome`
+ * mais interna, ou 0 se não houver nenhuma tag aberta com esse nome.
+ */
+static size_t elementos_a_fechar(const Documento *documento, const char *nome)
+{
+    size_t abertos = pilha_tamanho(documento->abertos);
+
+    for (size_t profundidade = 0; profundidade < abertos; profundidade++) {
+        const No *no = pilha_consultar(documento->abertos, profundidade);
+
+        if (strcmp(no->tag->nome, nome) == 0) {
+            return profundidade + 1;
+        }
+    }
+    return 0;
+}
+
+Documento *documento_criar(void)
 {
     Documento *documento = memoria_alocar(sizeof *documento);
 
-    documento->saida = saida;
-    documento->tags_abertas = pilha_criar();
+    documento->raiz = arvore_criar();
+    documento->abertos = pilha_criar();
     estatisticas_iniciar(&documento->estatisticas);
     conteudo_iniciar(&documento->fluxo);
     return documento;
@@ -37,7 +57,8 @@ void documento_destruir(Documento *documento)
     if (documento == NULL) {
         return;
     }
-    pilha_destruir(documento->tags_abertas);
+    pilha_destruir(documento->abertos);
+    arvore_destruir(documento->raiz);
     free(documento);
 }
 
@@ -52,46 +73,42 @@ void documento_declarar(Documento *documento, const char *declaracao,
 {
     char *normalizada = texto_normalizar(declaracao, tamanho);
 
-    impressao_declaracao(documento->saida, normalizada);
+    arvore_adicionar_declaracao(no_atual(documento), normalizada);
     free(normalizada);
 }
 
 void documento_abrir_tag(Documento *documento, const Tag *tag,
                          bool autofechada)
 {
+    No *no = arvore_adicionar_elemento(no_atual(documento), tag);
+
     if (!tag_eh_em_linha(tag->nome)) {
         conteudo_quebrar_bloco(&documento->fluxo);
     }
-    impressao_abertura(documento->saida, nivel_atual(documento), tag);
-
     if (tag_conta_como_par_sozinha(tag->nome)) {
         estatisticas_registrar_par(&documento->estatisticas);
     }
     if (!autofechada && !tag_eh_vazia(tag->nome)) {
-        pilha_empilhar(documento->tags_abertas, tag->nome);
+        pilha_empilhar(documento->abertos, no);
     }
 }
 
 void documento_fechar_tag(Documento *documento, const char *nome)
 {
-    bool fechou_internas = false;
+    size_t a_fechar = elementos_a_fechar(documento, nome);
 
-    if (!pilha_contem(documento->tags_abertas, nome)) {
+    if (a_fechar == 0) {
         return; /* fechamento sem abertura correspondente */
     }
 
     /* Tags internas deixadas abertas (ex.: <li> sem </li>) fecham junto. */
-    while (strcmp(pilha_topo(documento->tags_abertas), nome) != 0) {
-        pilha_desempilhar(documento->tags_abertas);
-        fechou_internas = true;
+    for (size_t i = 0; i < a_fechar; i++) {
+        pilha_desempilhar(documento->abertos);
     }
-    pilha_desempilhar(documento->tags_abertas);
-
-    if (fechou_internas || !tag_eh_em_linha(nome)) {
+    if (a_fechar > 1 || !tag_eh_em_linha(nome)) {
         conteudo_quebrar_bloco(&documento->fluxo);
     }
     estatisticas_registrar_par(&documento->estatisticas);
-    impressao_fechamento(documento->saida, nivel_atual(documento), nome);
 }
 
 void documento_adicionar_texto(Documento *documento, const char *texto,
@@ -103,9 +120,14 @@ void documento_adicionar_texto(Documento *documento, const char *texto,
         &documento->estatisticas,
         conteudo_adicionar_texto(&documento->fluxo, texto, tamanho));
     if (normalizado[0] != '\0') {
-        impressao_texto(documento->saida, nivel_atual(documento), normalizado);
+        arvore_adicionar_texto(no_atual(documento), normalizado);
     }
     free(normalizado);
+}
+
+const No *documento_arvore(const Documento *documento)
+{
+    return documento->raiz;
 }
 
 const Estatisticas *documento_estatisticas(const Documento *documento)

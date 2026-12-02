@@ -4,8 +4,9 @@
  * Uso: analisador [arquivo.html]
  * Sem argumentos, o documento é lido da entrada padrão.
  *
- * Exibe a estrutura hierárquica do documento e, ao final, as estatísticas:
- * pares de tags, linhas e caracteres do conteúdo.
+ * Depois de ler todo o documento, exibe a sua estrutura hierárquica em
+ * forma de árvore e as estatísticas: pares de tags, linhas e caracteres do
+ * conteúdo.
  */
 #include <errno.h>
 #include <stdio.h>
@@ -34,9 +35,11 @@ int main(int argc, char *argv[])
         }
     }
 
-    documento = documento_criar(stdout);
-    puts("Estrutura hierárquica do documento:\n");
+    documento = documento_criar();
     analisador_processar(entrada, documento);
+
+    puts("Estrutura hierárquica do documento:\n");
+    impressao_arvore(stdout, documento_arvore(documento));
     putchar('\n');
     impressao_estatisticas(stdout, documento_estatisticas(documento));
     documento_destruir(documento);

@@ -3,7 +3,7 @@
  * Especificação Flex do analisador de código HTML.
  *
  * O analisador apenas reconhece os elementos léxicos do documento e os
- * repassa ao módulo `documento`, que monta a hierarquia e as estatísticas.
+ * repassa ao módulo `documento`, que monta a árvore e as estatísticas.
  *
  * Estados exclusivos:
  *   ETIQUETA    interior de uma tag de abertura. "<nome" entra no estado,
