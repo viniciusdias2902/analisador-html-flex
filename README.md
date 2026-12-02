@@ -1,166 +1,169 @@
-# Analisador de código HTML com Flex
+# analisador-html-flex
 
-Trabalho Prático II da disciplina de Compiladores. O programa percorre um
-documento HTML com um analisador léxico gerado pelo **Flex** e apresenta:
+Lê um documento HTML e mostra **como ele está organizado** e **quanto ele
+tem**: a árvore de tags com seus conteúdos, o número de pares de tags, de
+linhas e de caracteres exibidos pela página. A leitura é feita por um
+analisador léxico gerado pelo **Flex**; o restante é C puro.
 
-- a **estrutura hierárquica** do documento (tags e seus conteúdos);
-- a **quantidade de pares de tags**;
-- a **quantidade de linhas** do arquivo;
-- a **quantidade de caracteres do conteúdo** exibido pela página.
+Trabalho Prático II da disciplina de Compiladores.
 
-## Como compilar e executar
+![Saída do programa para exemplos/receita.html](docs/imagens/uso-arquivo.svg)
 
-Requisitos: `gcc`, `flex` e `make`.
+## Em 30 segundos
 
 ```sh
-make                          # gera o executável ./analisador
-./analisador pagina.html      # analisa um arquivo
-./analisador < pagina.html    # sem argumento, lê da entrada padrão
-./analisador                  # idem, digitando no teclado (Ctrl+D encerra)
+sudo apt install gcc flex make     # o que é preciso ter instalado
+make                               # gera ./analisador
+./analisador exemplos/receita.html
 ```
 
-Outros alvos do Makefile: `make teste` (executa todos os testes),
-`make pacote` (gera `analisador-html.zip` para a entrega) e `make clean`.
+O arquivo [exemplos/receita.html](exemplos/receita.html) é o documento da
+imagem acima; qualquer outro `.html` pode ser passado no lugar dele.
 
-## Exemplo
+## Sem arquivo, o programa lê do teclado
 
-Entrada:
+Chamado sem argumentos, o analisador lê a entrada padrão. Digite (ou cole) o
+HTML e encerre com `Ctrl+D`; a árvore só aparece depois disso, porque ela é
+desenhada quando o documento termina.
 
-```html
-<!DOCTYPE html>
-<html lang="pt-BR">
-<body>
-    <!-- comentários são ignorados -->
-    <p>Olá, <b>mundo</b>!<br></p>
-    <img src="foto.png" alt="Foto">
-</body>
-</html>
+![Sessão lendo o HTML do teclado](docs/imagens/uso-teclado.svg)
+
+O mesmo caminho serve para redirecionamento e pipes:
+
+```sh
+./analisador < exemplos/receita.html
+cat exemplos/receita.html | ./analisador
 ```
 
-Saída:
+## Como ler a árvore
+
+- Uma linha com `<...>` é uma **tag**, com os atributos que ela tinha no
+  documento. As tags de fechamento não aparecem: o fim de um elemento é o
+  fim do seu ramo.
+- Uma linha sem `<...>` é um **texto**, pendurado na tag a que pertence e já
+  sem a indentação do código-fonte.
+- `├─` liga um filho que tem irmãos depois dele, `└─` liga o último filho, e
+  `│` acompanha um ramo que ainda vai continuar mais abaixo.
+- `<!DOCTYPE ...>` aparece na margem, antes de `<html>`. Comentários e o
+  código dentro de `<script>` e `<style>` ficam de fora.
+
+## Como cada número é calculado
+
+Usando a receita da primeira imagem:
+
+| Estatística | Valor | De onde vem |
+|---|---|---|
+| Pares de tags | 9 | `html`, `head`, `title`, `body`, `h1`, `p`, `b` (abrem e fecham) + `br` + `img` |
+| Linhas | 13 | as 13 linhas do arquivo, incluindo a do comentário |
+| Caracteres | 67 | `Receita` (7) + `Bolo de cenoura` (15) + `Leva 3 cenouras e açúcar.` (25) + `Asse por 40 minutos.` (20) |
+
+As regras por trás desses números:
+
+**Pares.** Conta um par cada tag de fechamento que encerra uma tag aberta.
+`<br>` e `<img>` contam um par cada, como manda o enunciado, escritas como
+`<br>`, `<br/>` ou `<br />`. As outras tags que não se fecham (`<meta>`,
+`<link>`, `<hr>`, `<input>`) aparecem na árvore e não contam, já que o
+enunciado só abre exceção para aquelas duas.
+
+**Linhas.** Uma por quebra de linha, mais a última se o arquivo não terminar
+em quebra. Linha em branco, linha de comentário e linha de script contam.
+
+**Caracteres.** Conta o que o navegador mostra, não o que está digitado:
+
+- marcação não conta (tags, atributos, comentários, `DOCTYPE`, código de
+  `<script>` e `<style>`);
+- vários espaços, tabulações e quebras de linha seguidos valem um espaço só,
+  e os das pontas de um parágrafo somem, de modo que reindentar o arquivo
+  não muda o resultado;
+- o espaço encostado em uma tag em linha continua valendo: em
+  `Leva <b>3 cenouras</b> e açúcar.` os dois espaços em volta do negrito são
+  exibidos, por isso a frase vale 25 e não 23;
+- `ç`, `ú` e qualquer outro caractere acentuado valem 1, e uma entidade como
+  `&nbsp;` ou `&#233;` também vale 1, porque vira um único símbolo na tela.
+
+## Do enunciado ao código
+
+| O que o enunciado pede | Onde está |
+|---|---|
+| Analisador construído com Flex | [src/lexico/analisador.l](src/lexico/analisador.l) |
+| Arquivo `.html` por argumento, ou entrada padrão | [src/principal.c](src/principal.c) |
+| Estrutura hierárquica com tags e conteúdos | [src/analise/documento.c](src/analise/documento.c) monta, [src/saida/impressao.c](src/saida/impressao.c) desenha |
+| Quantidade de linhas, pares e caracteres | [src/dominio/estatisticas.c](src/dominio/estatisticas.c) e [src/dominio/conteudo.c](src/dominio/conteudo.c) |
+| Tags com atributos no formato nome e valor | expressão regular `ATRIBUTO`, no estado `ETIQUETA` do `.l` |
+| `<br>` e `<img>` contam como par | `tag_conta_como_par_sozinha`, em [src/dominio/tag.c](src/dominio/tag.c) |
+| `DOCTYPE` e comentários `<!-- ... -->` | regra `DOCTYPE` e estado `COMENTARIO` do `.l` |
+| Compilar com `make` | [Makefile](Makefile) |
+
+## Por dentro
+
+O documento percorre o programa em uma única direção:
 
 ```
-Estrutura hierárquica do documento:
-
-<!DOCTYPE html>
-<html lang="pt-BR">
-  <body>
-    <p>
-      Olá,
-      <b>
-        mundo
-      </b>
-      !
-      <br>
-    </p>
-    <img src="foto.png" alt="Foto">
-  </body>
-</html>
-
-Quantidade de pares de tags HTML: 6;
-Quantidade de linhas: 8;
-Quantidade de caracteres do conteúdo: 11.
+arquivo ou teclado
+        │
+        ▼
+  analisador.l  ── reconhece: declaração, abre tag, fecha tag, texto
+        │
+        ▼
+   documento    ── pilha de elementos abertos  →  árvore de nós
+        │          contadores de linhas, pares e caracteres
+        ▼
+   impressão    ── desenha a árvore e as estatísticas
 ```
 
-Cada nível da hierarquia é recuado em dois espaços. Os textos aparecem dentro
-da tag a que pertencem, já sem os espaços usados para formatar o código-fonte.
+O analisador léxico não sabe nada de hierarquia: ele só reconhece pedaços e
+avisa o `documento`. Para isso usa quatro estados do Flex: o inicial, para
+textos e começos de tag; `ETIQUETA`, dentro de uma tag de abertura, onde cada
+atributo é casado nas formas `nome`, `nome=valor`, `nome="valor"` e
+`nome='valor'`; `COMENTARIO`, para que tags comentadas não sejam contadas; e
+`BRUTO`, dentro de `<script>` e `<style>`, onde `<` e `>` são só código.
+A macro `YY_USER_ACTION` entrega cada pedaço reconhecido ao contador de
+linhas, e é isso que garante que nenhuma linha fique de fora.
 
-## Regras adotadas
+O `documento` guarda uma pilha com os elementos que ainda não foram
+fechados. Abrir uma tag cria um nó como filho do topo e o empilha; fechar
+desempilha até encontrar a tag de mesmo nome. A árvore resultante só é
+desenhada no final, porque para escolher entre `├─` e `└─` é preciso saber
+se o nó tem irmãos depois dele.
 
-### Pares de tags
+Os fontes estão separados em camadas, com os cabeçalhos em
+`include/<camada>/` e as implementações em `src/<camada>/`. Uma camada só
+inclui as que vêm antes dela:
 
-- Cada tag de fechamento que encerra uma tag aberta conta **um par**
-  (`<p>...</p>`).
-- `<br>` e `<img>` contam **um par cada**, como determina o enunciado, nas
-  formas `<br>`, `<br/>` e `<br />`.
-- As demais tags sem fechamento (`<meta>`, `<link>`, `<hr>`, `<input>`...)
-  aparecem na hierarquia, mas **não** contam como par, pois o enunciado abre
-  a exceção apenas para `<br>` e `<img>`.
-
-No exemplo acima: `html`, `body`, `p`, `b`, `br` e `img` = 6 pares.
-
-### Linhas
-
-Total de linhas do arquivo: uma por quebra de linha, mais a última linha
-quando o arquivo não termina com quebra. Todas as linhas contam, inclusive as
-em branco e as que ficam dentro de comentários, de tags e de scripts.
-
-### Caracteres do conteúdo
-
-Conta-se o texto **efetivamente exibido pela página**, isto é, como o
-navegador o apresenta:
-
-- as marcações não contam: tags, atributos, comentários e `DOCTYPE`;
-- o conteúdo de `<script>` e `<style>` não conta, pois é código e não texto
-  da página;
-- sequências de espaços, tabulações e quebras de linha valem **um** espaço, e
-  os espaços no início e no fim de cada bloco são descartados. Assim, a
-  indentação do código-fonte não altera o resultado;
-- o espaço ao redor de tags em linha (`<b>`, `<a>`, `<span>`...) é preservado:
-  `Olá, <b>mundo</b>!` é exibido como `Olá, mundo!` e vale 11 caracteres;
-- uma letra acentuada (UTF-8) vale um caractere, e uma entidade como `&amp;`
-  ou `&#233;` também, pois é exibida como um único símbolo.
-
-## Como o Flex é usado
-
-A especificação está em [src/lexico/analisador.l](src/lexico/analisador.l). As tags são
-reconhecidas com **estados exclusivos** do Flex:
-
-| Estado       | Função                                                            |
-|--------------|-------------------------------------------------------------------|
-| `INITIAL`    | textos, início de tags, tags de fechamento, `DOCTYPE`             |
-| `ETIQUETA`   | interior de uma tag de abertura: atributos no formato nome/valor  |
-| `COMENTARIO` | interior de `<!-- ... -->`                                        |
-| `BRUTO`      | interior de `<script>` e `<style>`                                |
-
-Um atributo é casado pela expressão regular `ATRIBUTO`, que aceita as formas
-`nome`, `nome=valor`, `nome="valor"` e `nome='valor'`, com espaços opcionais
-em torno do `=`. A macro `YY_USER_ACTION` entrega todo lexema reconhecido ao
-contador de linhas, de modo que nenhuma linha escapa da contagem.
-
-O analisador léxico não decide nada sobre hierarquia ou estatísticas: ele
-apenas avisa o módulo `documento` sobre cada elemento encontrado.
-
-## Organização do código
-
-Os cabeçalhos ficam em `include/` e as implementações em `src/`, ambos
-divididos nas mesmas camadas. Cada camada só depende das que estão acima
-dela na lista:
-
-| Camada    | Módulos                                   | Responsabilidade                                  |
-|-----------|-------------------------------------------|---------------------------------------------------|
-| `util`    | `memoria`, `texto`                        | alocação segura; espaços, UTF-8 e entidades       |
-| `dominio` | `tag`, `pilha`, `estatisticas`, `conteudo` | conceitos do HTML e contadores                    |
-| `saida`   | `impressao`                               | formatação da hierarquia e das estatísticas       |
-| `analise` | `documento`                               | monta a hierarquia e acumula as estatísticas      |
-| `lexico`  | `analisador`                              | especificação Flex (análise léxica)               |
-
-```
-include/<camada>/*.h      interfaces dos módulos
-src/<camada>/*.c          implementações
-src/lexico/analisador.l   especificação Flex
-src/principal.c           função main: argumentos, entrada e saída
-tests/unitarios/          testes unitários, um arquivo por módulo
-tests/integracao/         testes do executável com documentos de exemplo
-vendor/unity/             framework de testes Unity (cópia local)
-Makefile
-```
+| Camada | Módulos |
+|---|---|
+| `util` | `memoria`, `texto`, `pilha` |
+| `dominio` | `tag`, `arvore`, `estatisticas`, `conteudo` |
+| `saida` | `impressao` |
+| `analise` | `documento` |
+| `lexico` | `analisador` |
 
 ## Testes
-
-O projeto foi desenvolvido com TDD, seguindo o roteiro incremental sugerido
-no enunciado (uma tag, todas as tags, textos, hierarquia e estatísticas):
-cada funcionalidade tem um commit `test:` com os testes, seguido do commit
-`feat:` que os faz passar.
 
 ```sh
 make teste
 ```
 
-Esse comando executa os testes unitários de cada módulo, escritos com o
-framework [Unity](https://github.com/ThrowTheSwitch/Unity), e os testes de
-integração. O Unity está copiado em `vendor/unity/`, então não é preciso
-instalar nada além de `gcc`, `flex` e `make`. Os testes de integração rodam
-o executável sobre os documentos de
-[tests/integracao/casos](tests/integracao/casos) e comparam a saída com a
-esperada, lendo tanto de arquivo quanto da entrada padrão.
+![Trecho da execução dos testes](docs/imagens/testes.svg)
+
+São 100 testes unitários, um arquivo por módulo em `tests/unitarios/`,
+escritos com o [Unity](https://github.com/ThrowTheSwitch/Unity). O Unity vai
+junto no repositório, em `vendor/unity/`, então não há nada a instalar.
+Depois deles rodam 8 testes de integração (`tests/integracao/`), que
+executam o programa compilado sobre documentos de exemplo, por arquivo e
+pela entrada padrão, e comparam a saída inteira com a esperada.
+
+O desenvolvimento seguiu o roteiro incremental do enunciado (uma tag, todas
+as tags, textos, hierarquia e estatísticas) com TDD: no histórico, cada
+`feat:` é precedido pelo `test:` que o descreve.
+
+## Limites conhecidos
+
+- O programa não valida HTML. Um fechamento sem abertura é ignorado, e uma
+  tag deixada aberta é encerrada junto com a tag que a contém.
+- O espaçamento de `<pre>` e `<textarea>` é tratado como o de qualquer outro
+  texto, embora o navegador o preserve.
+- As entidades são contadas, não traduzidas: `&nbsp;` aparece na árvore como
+  foi escrito.
+
+`make pacote` gera `analisador-html.zip` com o último commit, para a entrega.
