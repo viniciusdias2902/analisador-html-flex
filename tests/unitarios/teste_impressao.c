@@ -1,13 +1,24 @@
 /* Testes da impressão da estrutura do documento. */
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "dominio/estatisticas.h"
-#include "saida/impressao.h"
 #include "dominio/tag.h"
-#include "teste.h"
+#include "saida/impressao.h"
+#include "unity.h"
 
 static char *conteudo_capturado = NULL;
 static size_t tamanho_capturado = 0;
+
+void setUp(void)
+{
+    conteudo_capturado = NULL;
+}
+
+void tearDown(void)
+{
+    free(conteudo_capturado);
+}
 
 static FILE *iniciar_captura(void)
 {
@@ -18,8 +29,7 @@ static FILE *iniciar_captura(void)
 #define VERIFICAR_CAPTURA(esperado, saida)                                    \
     do {                                                                      \
         fclose(saida);                                                        \
-        VERIFICAR_TEXTO(esperado, conteudo_capturado);                        \
-        free(conteudo_capturado);                                             \
+        TEST_ASSERT_EQUAL_STRING(esperado, conteudo_capturado);               \
     } while (0)
 
 static void imprime_abertura_sem_atributos(void)
@@ -108,13 +118,14 @@ static void imprime_as_estatisticas_no_formato_do_enunciado(void)
 
 int main(void)
 {
-    EXECUTAR(imprime_abertura_sem_atributos);
-    EXECUTAR(recua_dois_espacos_por_nivel);
-    EXECUTAR(imprime_atributos_com_e_sem_valor);
-    EXECUTAR(usa_aspas_simples_quando_o_valor_tem_aspas_duplas);
-    EXECUTAR(imprime_fechamento_recuado);
-    EXECUTAR(imprime_texto_recuado);
-    EXECUTAR(imprime_declaracao_na_raiz);
-    EXECUTAR(imprime_as_estatisticas_no_formato_do_enunciado);
-    return RESUMO();
+    UNITY_BEGIN();
+    RUN_TEST(imprime_abertura_sem_atributos);
+    RUN_TEST(recua_dois_espacos_por_nivel);
+    RUN_TEST(imprime_atributos_com_e_sem_valor);
+    RUN_TEST(usa_aspas_simples_quando_o_valor_tem_aspas_duplas);
+    RUN_TEST(imprime_fechamento_recuado);
+    RUN_TEST(imprime_texto_recuado);
+    RUN_TEST(imprime_declaracao_na_raiz);
+    RUN_TEST(imprime_as_estatisticas_no_formato_do_enunciado);
+    return UNITY_END();
 }

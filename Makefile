@@ -6,7 +6,8 @@
 #   make clean    remove tudo o que foi gerado
 #
 # Organização: cabeçalhos em include/<camada>/, implementação em
-# src/<camada>/ e tudo o que é gerado em build/.
+# src/<camada>/, bibliotecas de terceiros em vendor/ e tudo o que é gerado
+# em build/.
 
 CC  = gcc
 LEX = flex
@@ -23,6 +24,10 @@ FONTES        = $(wildcard src/*.c src/*/*.c)
 OBJ_PRINCIPAL = build/principal.o
 OBJ_LEXICO    = build/lexico/analisador.o
 OBJ_MODULOS   = $(filter-out $(OBJ_PRINCIPAL),$(FONTES:src/%.c=build/%.o)) $(OBJ_LEXICO)
+
+# Framework de testes unitários (cópia local, não exige instalação).
+DIR_UNITY = vendor/unity
+OBJ_UNITY = build/vendor/unity.o
 
 FONTES_TESTE = $(wildcard tests/unitarios/teste_*.c)
 BIN_TESTE    = $(FONTES_TESTE:tests/unitarios/%.c=build/testes/%)
@@ -46,11 +51,15 @@ build/%.o: src/%.c
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-# Cada tests/unitarios/teste_<modulo>.c vira um executável ligado a todos os
-# módulos.
-build/testes/teste_%: tests/unitarios/teste_%.c tests/unitarios/teste.h $(OBJ_MODULOS)
+$(OBJ_UNITY): $(DIR_UNITY)/unity.c
 	@mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $< $(OBJ_MODULOS) -o $@
+	$(CC) -I$(DIR_UNITY) $(CFLAGS_GERADO) -c $< -o $@
+
+# Cada tests/unitarios/teste_<modulo>.c vira um executável ligado a todos os
+# módulos e ao Unity.
+build/testes/teste_%: tests/unitarios/teste_%.c $(OBJ_MODULOS) $(OBJ_UNITY)
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) -I$(DIR_UNITY) $(CFLAGS) $(LDFLAGS) $< $(OBJ_MODULOS) $(OBJ_UNITY) -o $@
 
 teste: teste-unitario teste-integracao
 

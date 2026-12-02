@@ -1,14 +1,23 @@
 /* Testes da pilha de tags abertas. */
+
 #include "dominio/pilha.h"
-#include "teste.h"
+#include "unity.h"
+
+void setUp(void)
+{
+}
+
+void tearDown(void)
+{
+}
 
 static void nasce_vazia(void)
 {
     Pilha *pilha = pilha_criar();
 
-    VERIFICAR(pilha_vazia(pilha));
-    VERIFICAR_INT(0, pilha_tamanho(pilha));
-    VERIFICAR(pilha_topo(pilha) == NULL);
+    TEST_ASSERT_TRUE(pilha_vazia(pilha));
+    TEST_ASSERT_EQUAL_INT(0, pilha_tamanho(pilha));
+    TEST_ASSERT_NULL(pilha_topo(pilha));
     pilha_destruir(pilha);
 }
 
@@ -18,9 +27,9 @@ static void empilha_e_consulta_o_topo(void)
 
     pilha_empilhar(pilha, "html");
     pilha_empilhar(pilha, "body");
-    VERIFICAR(!pilha_vazia(pilha));
-    VERIFICAR_INT(2, pilha_tamanho(pilha));
-    VERIFICAR_TEXTO("body", pilha_topo(pilha));
+    TEST_ASSERT_FALSE(pilha_vazia(pilha));
+    TEST_ASSERT_EQUAL_INT(2, pilha_tamanho(pilha));
+    TEST_ASSERT_EQUAL_STRING("body", pilha_topo(pilha));
     pilha_destruir(pilha);
 }
 
@@ -31,9 +40,9 @@ static void desempilha_na_ordem_inversa(void)
     pilha_empilhar(pilha, "html");
     pilha_empilhar(pilha, "body");
     pilha_desempilhar(pilha);
-    VERIFICAR_TEXTO("html", pilha_topo(pilha));
+    TEST_ASSERT_EQUAL_STRING("html", pilha_topo(pilha));
     pilha_desempilhar(pilha);
-    VERIFICAR(pilha_vazia(pilha));
+    TEST_ASSERT_TRUE(pilha_vazia(pilha));
     pilha_destruir(pilha);
 }
 
@@ -42,7 +51,7 @@ static void desempilhar_vazia_nao_faz_nada(void)
     Pilha *pilha = pilha_criar();
 
     pilha_desempilhar(pilha);
-    VERIFICAR_INT(0, pilha_tamanho(pilha));
+    TEST_ASSERT_EQUAL_INT(0, pilha_tamanho(pilha));
     pilha_destruir(pilha);
 }
 
@@ -53,7 +62,7 @@ static void guarda_copia_do_nome(void)
 
     pilha_empilhar(pilha, nome);
     nome[0] = 'x';
-    VERIFICAR_TEXTO("div", pilha_topo(pilha));
+    TEST_ASSERT_EQUAL_STRING("div", pilha_topo(pilha));
     pilha_destruir(pilha);
 }
 
@@ -63,9 +72,9 @@ static void informa_se_contem_um_nome(void)
 
     pilha_empilhar(pilha, "html");
     pilha_empilhar(pilha, "body");
-    VERIFICAR(pilha_contem(pilha, "html"));
-    VERIFICAR(pilha_contem(pilha, "body"));
-    VERIFICAR(!pilha_contem(pilha, "p"));
+    TEST_ASSERT_TRUE(pilha_contem(pilha, "html"));
+    TEST_ASSERT_TRUE(pilha_contem(pilha, "body"));
+    TEST_ASSERT_FALSE(pilha_contem(pilha, "p"));
     pilha_destruir(pilha);
 }
 
@@ -77,19 +86,20 @@ static void cresce_alem_da_capacidade_inicial(void)
         pilha_empilhar(pilha, "div");
     }
     pilha_empilhar(pilha, "span");
-    VERIFICAR_INT(1001, pilha_tamanho(pilha));
-    VERIFICAR_TEXTO("span", pilha_topo(pilha));
+    TEST_ASSERT_EQUAL_INT(1001, pilha_tamanho(pilha));
+    TEST_ASSERT_EQUAL_STRING("span", pilha_topo(pilha));
     pilha_destruir(pilha);
 }
 
 int main(void)
 {
-    EXECUTAR(nasce_vazia);
-    EXECUTAR(empilha_e_consulta_o_topo);
-    EXECUTAR(desempilha_na_ordem_inversa);
-    EXECUTAR(desempilhar_vazia_nao_faz_nada);
-    EXECUTAR(guarda_copia_do_nome);
-    EXECUTAR(informa_se_contem_um_nome);
-    EXECUTAR(cresce_alem_da_capacidade_inicial);
-    return RESUMO();
+    UNITY_BEGIN();
+    RUN_TEST(nasce_vazia);
+    RUN_TEST(empilha_e_consulta_o_topo);
+    RUN_TEST(desempilha_na_ordem_inversa);
+    RUN_TEST(desempilhar_vazia_nao_faz_nada);
+    RUN_TEST(guarda_copia_do_nome);
+    RUN_TEST(informa_se_contem_um_nome);
+    RUN_TEST(cresce_alem_da_capacidade_inicial);
+    return UNITY_END();
 }

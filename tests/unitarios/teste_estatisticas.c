@@ -1,6 +1,16 @@
 /* Testes dos contadores de estatísticas do documento. */
+#include <string.h>
+
 #include "dominio/estatisticas.h"
-#include "teste.h"
+#include "unity.h"
+
+void setUp(void)
+{
+}
+
+void tearDown(void)
+{
+}
 
 static void registrar(Estatisticas *estatisticas, const char *trecho)
 {
@@ -12,9 +22,9 @@ static void comeca_zerada(void)
     Estatisticas estatisticas;
 
     estatisticas_iniciar(&estatisticas);
-    VERIFICAR_INT(0, estatisticas_linhas(&estatisticas));
-    VERIFICAR_INT(0, estatisticas_pares(&estatisticas));
-    VERIFICAR_INT(0, estatisticas_caracteres(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(0, estatisticas_linhas(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(0, estatisticas_pares(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(0, estatisticas_caracteres(&estatisticas));
 }
 
 static void conta_linhas_terminadas_por_quebra(void)
@@ -23,7 +33,7 @@ static void conta_linhas_terminadas_por_quebra(void)
 
     estatisticas_iniciar(&estatisticas);
     registrar(&estatisticas, "um\ndois\ntres\n");
-    VERIFICAR_INT(3, estatisticas_linhas(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(3, estatisticas_linhas(&estatisticas));
 }
 
 static void conta_ultima_linha_sem_quebra(void)
@@ -32,7 +42,7 @@ static void conta_ultima_linha_sem_quebra(void)
 
     estatisticas_iniciar(&estatisticas);
     registrar(&estatisticas, "um\ndois");
-    VERIFICAR_INT(2, estatisticas_linhas(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(2, estatisticas_linhas(&estatisticas));
 }
 
 static void conta_linhas_em_branco(void)
@@ -41,7 +51,7 @@ static void conta_linhas_em_branco(void)
 
     estatisticas_iniciar(&estatisticas);
     registrar(&estatisticas, "um\n\n\ndois\n");
-    VERIFICAR_INT(4, estatisticas_linhas(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(4, estatisticas_linhas(&estatisticas));
 }
 
 static void acumula_linhas_entre_trechos(void)
@@ -53,7 +63,7 @@ static void acumula_linhas_entre_trechos(void)
     registrar(&estatisticas, "um\ndo");
     registrar(&estatisticas, "is\n");
     registrar(&estatisticas, "</p>");
-    VERIFICAR_INT(3, estatisticas_linhas(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(3, estatisticas_linhas(&estatisticas));
 }
 
 static void quebra_no_estilo_windows_conta_uma_linha(void)
@@ -62,7 +72,7 @@ static void quebra_no_estilo_windows_conta_uma_linha(void)
 
     estatisticas_iniciar(&estatisticas);
     registrar(&estatisticas, "um\r\ndois\r\n");
-    VERIFICAR_INT(2, estatisticas_linhas(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(2, estatisticas_linhas(&estatisticas));
 }
 
 static void conta_pares_de_tags(void)
@@ -72,7 +82,7 @@ static void conta_pares_de_tags(void)
     estatisticas_iniciar(&estatisticas);
     estatisticas_registrar_par(&estatisticas);
     estatisticas_registrar_par(&estatisticas);
-    VERIFICAR_INT(2, estatisticas_pares(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(2, estatisticas_pares(&estatisticas));
 }
 
 static void soma_caracteres_de_conteudo(void)
@@ -82,18 +92,19 @@ static void soma_caracteres_de_conteudo(void)
     estatisticas_iniciar(&estatisticas);
     estatisticas_somar_caracteres(&estatisticas, 10);
     estatisticas_somar_caracteres(&estatisticas, 5);
-    VERIFICAR_INT(15, estatisticas_caracteres(&estatisticas));
+    TEST_ASSERT_EQUAL_INT(15, estatisticas_caracteres(&estatisticas));
 }
 
 int main(void)
 {
-    EXECUTAR(comeca_zerada);
-    EXECUTAR(conta_linhas_terminadas_por_quebra);
-    EXECUTAR(conta_ultima_linha_sem_quebra);
-    EXECUTAR(conta_linhas_em_branco);
-    EXECUTAR(acumula_linhas_entre_trechos);
-    EXECUTAR(quebra_no_estilo_windows_conta_uma_linha);
-    EXECUTAR(conta_pares_de_tags);
-    EXECUTAR(soma_caracteres_de_conteudo);
-    return RESUMO();
+    UNITY_BEGIN();
+    RUN_TEST(comeca_zerada);
+    RUN_TEST(conta_linhas_terminadas_por_quebra);
+    RUN_TEST(conta_ultima_linha_sem_quebra);
+    RUN_TEST(conta_linhas_em_branco);
+    RUN_TEST(acumula_linhas_entre_trechos);
+    RUN_TEST(quebra_no_estilo_windows_conta_uma_linha);
+    RUN_TEST(conta_pares_de_tags);
+    RUN_TEST(soma_caracteres_de_conteudo);
+    return UNITY_END();
 }
