@@ -103,7 +103,7 @@ navegador o apresenta:
 
 ## Como o Flex é usado
 
-A especificação está em [src/analisador.l](src/analisador.l). As tags são
+A especificação está em [src/lexico/analisador.l](src/lexico/analisador.l). As tags são
 reconhecidas com **estados exclusivos** do Flex:
 
 | Estado       | Função                                                            |
@@ -123,23 +123,27 @@ apenas avisa o módulo `documento` sobre cada elemento encontrado.
 
 ## Organização do código
 
+Os cabeçalhos ficam em `include/` e as implementações em `src/`, ambos
+divididos nas mesmas camadas. Cada camada só depende das que estão acima
+dela na lista:
+
+| Camada    | Módulos                                   | Responsabilidade                                  |
+|-----------|-------------------------------------------|---------------------------------------------------|
+| `util`    | `memoria`, `texto`                        | alocação segura; espaços, UTF-8 e entidades       |
+| `dominio` | `tag`, `pilha`, `estatisticas`, `conteudo` | conceitos do HTML e contadores                    |
+| `saida`   | `impressao`                               | formatação da hierarquia e das estatísticas       |
+| `analise` | `documento`                               | monta a hierarquia e acumula as estatísticas      |
+| `lexico`  | `analisador`                              | especificação Flex (análise léxica)               |
+
 ```
-src/
-  analisador.l     especificação Flex (análise léxica)
-  analisador.h     interface do analisador gerado
-  principal.c      função main: argumentos, entrada e saída
-  documento.c/.h   hierarquia (pilha de tags abertas) e estatísticas
-  pilha.c/.h       pilha com os nomes das tags abertas
-  tag.c/.h         tag, atributos e classificação das tags
-  texto.c/.h       normalização de espaços, UTF-8 e entidades
-  conteudo.c/.h    contagem dos caracteres exibidos
-  estatisticas.c/.h contadores de linhas, pares e caracteres
-  impressao.c/.h   formatação da saída
-  memoria.c/.h     alocação de memória com verificação de erro
-tests/
-  teste.h          micro framework de testes unitários
-  teste_*.c        testes unitários, um arquivo por módulo
-  integracao/      testes do executável com documentos de exemplo
+include/<camada>/*.h      interfaces dos módulos
+src/<camada>/*.c          implementações
+src/lexico/analisador.l   especificação Flex
+src/principal.c           função main: argumentos, entrada e saída
+tests/unitarios/          testes unitários, um arquivo por módulo
+tests/integracao/         testes do executável com documentos de exemplo
+vendor/unity/             framework de testes Unity (cópia local)
+Makefile
 ```
 
 ## Testes
@@ -153,7 +157,10 @@ cada funcionalidade tem um commit `test:` com os testes, seguido do commit
 make teste
 ```
 
-Esse comando executa os testes unitários de cada módulo e os testes de
-integração, que rodam o executável sobre os documentos de
+Esse comando executa os testes unitários de cada módulo, escritos com o
+framework [Unity](https://github.com/ThrowTheSwitch/Unity), e os testes de
+integração. O Unity está copiado em `vendor/unity/`, então não é preciso
+instalar nada além de `gcc`, `flex` e `make`. Os testes de integração rodam
+o executável sobre os documentos de
 [tests/integracao/casos](tests/integracao/casos) e comparam a saída com a
 esperada, lendo tanto de arquivo quanto da entrada padrão.
