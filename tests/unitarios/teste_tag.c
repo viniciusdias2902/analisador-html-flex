@@ -107,6 +107,25 @@ static void interpreta_lexema_com_valor_vazio(void)
     tag_destruir(tag);
 }
 
+static void duplica_a_tag_com_seus_atributos(void)
+{
+    Tag *original = tag_criar("input");
+    Tag *copia;
+
+    tag_adicionar_atributo(original, "type", "text");
+    tag_adicionar_atributo(original, "disabled", NULL);
+    copia = tag_duplicar(original);
+    tag_destruir(original);
+
+    TEST_ASSERT_EQUAL_STRING("input", copia->nome);
+    TEST_ASSERT_EQUAL_INT(2, copia->quantidade_atributos);
+    TEST_ASSERT_EQUAL_STRING("type", copia->atributos[0].nome);
+    TEST_ASSERT_EQUAL_STRING("text", copia->atributos[0].valor);
+    TEST_ASSERT_EQUAL_STRING("disabled", copia->atributos[1].nome);
+    TEST_ASSERT_NULL(copia->atributos[1].valor);
+    tag_destruir(copia);
+}
+
 static void extrai_o_nome_de_uma_tag_de_fechamento(void)
 {
     char *nome = tag_extrair_nome_de_fechamento("</DIV \n>");
@@ -169,6 +188,7 @@ int main(void)
     RUN_TEST(interpreta_lexema_sem_aspas);
     RUN_TEST(interpreta_lexema_sem_valor);
     RUN_TEST(interpreta_lexema_com_valor_vazio);
+    RUN_TEST(duplica_a_tag_com_seus_atributos);
     RUN_TEST(extrai_o_nome_de_uma_tag_de_fechamento);
     RUN_TEST(identifica_tags_vazias);
     RUN_TEST(apenas_br_e_img_contam_como_par_sozinhas);
