@@ -89,6 +89,17 @@ void tag_destruir(Tag *tag)
     free(tag);
 }
 
+Tag *tag_duplicar(const Tag *tag)
+{
+    Tag *copia = tag_criar(tag->nome);
+
+    for (size_t i = 0; i < tag->quantidade_atributos; i++) {
+        tag_adicionar_atributo(copia, tag->atributos[i].nome,
+                               tag->atributos[i].valor);
+    }
+    return copia;
+}
+
 void tag_adicionar_atributo(Tag *tag, const char *nome, const char *valor)
 {
     inserir_atributo(

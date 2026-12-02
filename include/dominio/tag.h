@@ -25,6 +25,9 @@ typedef struct {
 Tag *tag_criar(const char *nome);
 void tag_destruir(Tag *tag);
 
+/* Devolve uma cópia independente da tag e de seus atributos. */
+Tag *tag_duplicar(const Tag *tag);
+
 /* Acrescenta um atributo; `valor` pode ser NULL. As strings são copiadas. */
 void tag_adicionar_atributo(Tag *tag, const char *nome, const char *valor);
 
