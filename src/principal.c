@@ -12,9 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "analisador.h"
-#include "documento.h"
-#include "impressao.h"
+#include "lexico/analisador.h"
+#include "analise/documento.h"
+#include "saida/impressao.h"
 
 int main(int argc, char *argv[])
 {

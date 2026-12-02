@@ -4,11 +4,14 @@
 #   make teste    compila e executa os testes
 #   make pacote   gera analisador-html.zip para a entrega
 #   make clean    remove tudo o que foi gerado
+#
+# Organização: cabeçalhos em include/<camada>/, implementação em
+# src/<camada>/ e tudo o que é gerado em build/.
 
 CC  = gcc
 LEX = flex
 
-CPPFLAGS = -D_POSIX_C_SOURCE=200809L -Isrc
+CPPFLAGS = -D_POSIX_C_SOURCE=200809L -Iinclude
 CFLAGS   = -std=c11 -Wall -Wextra -Wpedantic -g -O2
 # O código gerado pelo Flex não é escrito por nós; por isso ele é compilado
 # sem os avisos rigorosos aplicados ao restante do projeto.
@@ -16,13 +19,13 @@ CFLAGS_GERADO = -std=c11 -g -O2
 
 PROGRAMA = analisador
 
-FONTES        = $(wildcard src/*.c)
+FONTES        = $(wildcard src/*.c src/*/*.c)
 OBJ_PRINCIPAL = build/principal.o
-OBJ_LEXICO    = build/analisador.o
+OBJ_LEXICO    = build/lexico/analisador.o
 OBJ_MODULOS   = $(filter-out $(OBJ_PRINCIPAL),$(FONTES:src/%.c=build/%.o)) $(OBJ_LEXICO)
 
-FONTES_TESTE = $(wildcard tests/teste_*.c)
-BIN_TESTE    = $(FONTES_TESTE:tests/%.c=build/%)
+FONTES_TESTE = $(wildcard tests/unitarios/teste_*.c)
+BIN_TESTE    = $(FONTES_TESTE:tests/unitarios/%.c=build/testes/%)
 
 .PHONY: all teste teste-unitario teste-integracao pacote clean
 
@@ -32,21 +35,22 @@ $(PROGRAMA): $(OBJ_PRINCIPAL) $(OBJ_MODULOS)
 	$(CC) $(CFLAGS) $(LDFLAGS) $^ -o $@
 
 # Analisador léxico: o Flex gera o .c a partir da especificação .l.
-build/analisador.c: src/analisador.l | build
+build/lexico/analisador.c: src/lexico/analisador.l
+	@mkdir -p $(@D)
 	$(LEX) -o $@ $<
 
-$(OBJ_LEXICO): build/analisador.c
+$(OBJ_LEXICO): build/lexico/analisador.c
 	$(CC) $(CPPFLAGS) $(CFLAGS_GERADO) -MMD -MP -c $< -o $@
 
-build/%.o: src/%.c | build
+build/%.o: src/%.c
+	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-# Cada tests/teste_<modulo>.c vira um executável ligado a todos os módulos.
-build/teste_%: tests/teste_%.c tests/teste.h $(OBJ_MODULOS) | build
-	$(CC) $(CPPFLAGS) -Itests $(CFLAGS) $(LDFLAGS) $< $(OBJ_MODULOS) -o $@
-
-build:
-	mkdir -p build
+# Cada tests/unitarios/teste_<modulo>.c vira um executável ligado a todos os
+# módulos.
+build/testes/teste_%: tests/unitarios/teste_%.c tests/unitarios/teste.h $(OBJ_MODULOS)
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $< $(OBJ_MODULOS) -o $@
 
 teste: teste-unitario teste-integracao
 
@@ -69,4 +73,4 @@ pacote:
 clean:
 	rm -rf build $(PROGRAMA) analisador-html.zip
 
--include $(wildcard build/*.d)
+-include $(wildcard build/*.d build/*/*.d)

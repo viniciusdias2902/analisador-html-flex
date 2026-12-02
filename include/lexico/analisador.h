@@ -7,7 +7,7 @@
 
 #include <stdio.h>
 
-#include "documento.h"
+#include "analise/documento.h"
 
 /*
  * Percorre `entrada` até o fim, informando a `documento` cada declaração,

@@ -1,13 +1,13 @@
-#include "documento.h"
+#include "analise/documento.h"
 
 #include <stdlib.h>
 #include <string.h>
 
-#include "conteudo.h"
-#include "impressao.h"
-#include "memoria.h"
-#include "pilha.h"
-#include "texto.h"
+#include "dominio/conteudo.h"
+#include "saida/impressao.h"
+#include "util/memoria.h"
+#include "dominio/pilha.h"
+#include "util/texto.h"
 
 struct Documento {
     FILE *saida;

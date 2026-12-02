@@ -17,9 +17,9 @@
  */
 #include <string.h>
 
-#include "analisador.h"
-#include "memoria.h"
-#include "tag.h"
+#include "lexico/analisador.h"
+#include "util/memoria.h"
+#include "dominio/tag.h"
 
 /* Dados que acompanham o analisador durante a varredura. */
 typedef struct {

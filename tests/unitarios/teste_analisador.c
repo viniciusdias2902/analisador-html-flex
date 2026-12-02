@@ -1,8 +1,8 @@
 /* Testes do analisador léxico gerado pelo Flex. */
 #include <stdlib.h>
 
-#include "analisador.h"
-#include "documento.h"
+#include "lexico/analisador.h"
+#include "analise/documento.h"
 #include "teste.h"
 
 typedef struct {

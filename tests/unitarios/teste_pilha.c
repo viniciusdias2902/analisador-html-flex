@@ -1,5 +1,5 @@
 /* Testes da pilha de tags abertas. */
-#include "pilha.h"
+#include "dominio/pilha.h"
 #include "teste.h"
 
 static void nasce_vazia(void)

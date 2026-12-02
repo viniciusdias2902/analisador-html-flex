@@ -1,7 +1,7 @@
 /* Testes dos utilitários de memória. */
 #include <stdlib.h>
 
-#include "memoria.h"
+#include "util/memoria.h"
 #include "teste.h"
 
 static void aloca_um_bloco_utilizavel(void)

@@ -13,8 +13,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include "estatisticas.h"
-#include "tag.h"
+#include "dominio/estatisticas.h"
+#include "dominio/tag.h"
 
 typedef struct Documento Documento;
 

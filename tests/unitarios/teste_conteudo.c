@@ -1,5 +1,5 @@
 /* Testes da contagem de caracteres do conteúdo exibido. */
-#include "conteudo.h"
+#include "dominio/conteudo.h"
 #include "teste.h"
 
 static size_t adicionar(FluxoDeConteudo *fluxo, const char *texto)

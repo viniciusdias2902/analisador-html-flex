@@ -1,4 +1,4 @@
-#include "estatisticas.h"
+#include "dominio/estatisticas.h"
 
 void estatisticas_iniciar(Estatisticas *estatisticas)
 {

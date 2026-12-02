@@ -1,9 +1,9 @@
-#include "pilha.h"
+#include "dominio/pilha.h"
 
 #include <stdlib.h>
 #include <string.h>
 
-#include "memoria.h"
+#include "util/memoria.h"
 
 #define CAPACIDADE_INICIAL 16
 

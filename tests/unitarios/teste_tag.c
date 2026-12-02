@@ -1,7 +1,7 @@
 /* Testes da representação de tags e atributos. */
 #include <stdlib.h>
 
-#include "tag.h"
+#include "dominio/tag.h"
 #include "teste.h"
 
 static void cria_tag_com_nome_em_minusculas(void)

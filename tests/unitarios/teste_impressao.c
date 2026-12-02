@@ -1,9 +1,9 @@
 /* Testes da impressão da estrutura do documento. */
 #include <stdlib.h>
 
-#include "estatisticas.h"
-#include "impressao.h"
-#include "tag.h"
+#include "dominio/estatisticas.h"
+#include "saida/impressao.h"
+#include "dominio/tag.h"
 #include "teste.h"
 
 static char *conteudo_capturado = NULL;

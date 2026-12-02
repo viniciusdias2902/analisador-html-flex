@@ -10,8 +10,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include "estatisticas.h"
-#include "tag.h"
+#include "dominio/estatisticas.h"
+#include "dominio/tag.h"
 
 void impressao_abertura(FILE *saida, size_t nivel, const Tag *tag);
 void impressao_fechamento(FILE *saida, size_t nivel, const char *nome);

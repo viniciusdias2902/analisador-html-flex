@@ -2,7 +2,7 @@
 #include <stdlib.h>
 
 #include "teste.h"
-#include "texto.h"
+#include "util/texto.h"
 
 static void identifica_os_espacos_do_html(void)
 {

@@ -1,8 +1,8 @@
-#include "texto.h"
+#include "util/texto.h"
 
 #include <ctype.h>
 
-#include "memoria.h"
+#include "util/memoria.h"
 
 /* Maior entidade aceita, contando o '&' e o ';' (ex.: &CounterClockwiseContourIntegral;). */
 #define TAMANHO_MAXIMO_DA_ENTIDADE 40

@@ -1,7 +1,7 @@
 /* Testes da montagem da hierarquia e das estatísticas do documento. */
 #include <stdlib.h>
 
-#include "documento.h"
+#include "analise/documento.h"
 #include "teste.h"
 
 static char *conteudo_capturado = NULL;

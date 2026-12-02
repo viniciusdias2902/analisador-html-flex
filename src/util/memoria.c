@@ -1,4 +1,4 @@
-#include "memoria.h"
+#include "util/memoria.h"
 
 #include <stdio.h>
 #include <stdlib.h>

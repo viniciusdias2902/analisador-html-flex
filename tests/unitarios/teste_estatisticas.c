@@ -1,5 +1,5 @@
 /* Testes dos contadores de estatísticas do documento. */
-#include "estatisticas.h"
+#include "dominio/estatisticas.h"
 #include "teste.h"
 
 static void registrar(Estatisticas *estatisticas, const char *trecho)

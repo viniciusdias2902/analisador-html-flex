@@ -1,6 +1,6 @@
-#include "conteudo.h"
+#include "dominio/conteudo.h"
 
-#include "texto.h"
+#include "util/texto.h"
 
 void conteudo_iniciar(FluxoDeConteudo *fluxo)
 {

@@ -1,10 +1,10 @@
-#include "tag.h"
+#include "dominio/tag.h"
 
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "memoria.h"
+#include "util/memoria.h"
 
 #define QUANTIDADE(vetor) (sizeof(vetor) / sizeof((vetor)[0]))
 
